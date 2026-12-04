@@ -1,0 +1,363 @@
+export type CompactTree = string | [string, Record<string, CompactTree>];
+
+export interface TreeMeta {
+  file: string;
+  dict: string;
+  group: "avg" | "few5" | "hard";
+  hard: boolean;
+  word: string;
+  words: number;
+  total: number;
+  avg: number;
+  maxDepth: number;
+  counts: number[];
+}
+
+export interface TreeFile extends Omit<TreeMeta, "file" | "group"> {
+  mode: string;
+  tree: CompactTree;
+}
+
+export interface DictionaryMeta {
+  id: string;
+  label: string;
+  words: number;
+  file: string;
+  note: string;
+}
+
+export interface Manifest {
+  asOf: string;
+  guesses: number;
+  dictionaries: DictionaryMeta[];
+  trees: TreeMeta[];
+}
+
+export interface SubtreeStats {
+  words: number;
+  total: number;
+  avg: number;
+  maxDepth: number;
+  colorings: number;
+}
+
+export interface LiveSuggestion {
+  guess: string;
+  entropy: number;
+  expectedRemaining: number;
+  buckets: number;
+  maxBucket: number;
+  inCandidates: boolean;
+}
+
+export const ALL_GREEN = "22222";
+export const ALL_GREEN_INT = 242;
+const PATTERNS = 243;
+
+const scratchRes = new Uint8Array(5);
+const scratchRem = new Uint8Array(26);
+
+/** Exact Wordle feedback pattern as base-3 int (0..242): c0 + 3*c1 + 9*c2 + 27*c3 + 81*c4. */
+export function computeScoreInt(answer: string, guess: string): number {
+  scratchRes.fill(0);
+  scratchRem.fill(0);
+
+  for (let i = 0; i < 5; i++) {
+    const gc = guess.charCodeAt(i);
+    const ac = answer.charCodeAt(i);
+    if (gc === ac) {
+      scratchRes[i] = 2;
+    } else {
+      const idx = ac - 97;
+      if (idx >= 0 && idx < 26) scratchRem[idx] = (scratchRem[idx] ?? 0) + 1;
+    }
+  }
+
+  for (let i = 0; i < 5; i++) {
+    if (scratchRes[i] === 0) {
+      const idx = guess.charCodeAt(i) - 97;
+      if (idx >= 0 && idx < 26 && (scratchRem[idx] ?? 0) > 0) {
+        scratchRes[i] = 1;
+        scratchRem[idx] = (scratchRem[idx] ?? 0) - 1;
+      }
+    }
+  }
+
+  return (
+    (scratchRes[0] ?? 0) +
+    3 * (scratchRes[1] ?? 0) +
+    9 * (scratchRes[2] ?? 0) +
+    27 * (scratchRes[3] ?? 0) +
+    81 * (scratchRes[4] ?? 0)
+  );
+}
+
+export function patternFromInt(pat: number): string {
+  let v = pat;
+  let out = "";
+  for (let i = 0; i < 5; i++) {
+    out += String(v % 3);
+    v = Math.floor(v / 3);
+  }
+  return out;
+}
+
+export function intFromPattern(pat: string): number {
+  let mul = 1;
+  let sum = 0;
+  for (let i = 0; i < 5; i++) {
+    const ch = pat.charCodeAt(i) - 48;
+    sum += ch * mul;
+    mul *= 3;
+  }
+  return sum;
+}
+
+/** Exact Wordle feedback string, e.g. "01200" (0 = absent, 1 = present, 2 = correct). */
+export function computeScore(answer: string, guess: string): string {
+  return patternFromInt(computeScoreInt(answer, guess));
+}
+
+/** NYT Wordle Hard Mode legality check for `candidate` given a prior `(prevGuess, pattern)`. */
+export function hardCompatible(candidate: string, prevGuess: string, pattern: string): boolean {
+  const needed = new Uint8Array(26);
+  for (let i = 0; i < 5; i++) {
+    const t = pattern[i];
+    const ch = prevGuess.charCodeAt(i) - 97;
+    if (t === "2") {
+      if (candidate.charCodeAt(i) !== prevGuess.charCodeAt(i)) return false;
+      if (ch >= 0 && ch < 26) needed[ch] = (needed[ch] ?? 0) + 1;
+    } else if (t === "1") {
+      if (ch >= 0 && ch < 26) needed[ch] = (needed[ch] ?? 0) + 1;
+    }
+  }
+  const have = new Uint8Array(26);
+  for (let i = 0; i < 5; i++) {
+    const ch = candidate.charCodeAt(i) - 97;
+    if (ch >= 0 && ch < 26) have[ch] = (have[ch] ?? 0) + 1;
+  }
+  for (let i = 0; i < 5; i++) {
+    const ch = prevGuess.charCodeAt(i) - 97;
+    if (ch >= 0 && ch < 26 && (have[ch] ?? 0) < (needed[ch] ?? 0)) return false;
+  }
+  return true;
+}
+
+export function filterCandidates(words: readonly string[], guess: string, pattern: string): string[] {
+  const target = intFromPattern(pattern);
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    if (computeScoreInt(w, guess) === target) out.push(w);
+  }
+  return out;
+}
+
+export function filterHardAllowed(
+  words: readonly string[],
+  history: readonly { guess: string; pattern: string }[],
+): string[] {
+  if (history.length === 0) return [...words];
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    let ok = true;
+    for (let j = 0; j < history.length; j++) {
+      const step = history[j]!;
+      if (!hardCompatible(w, step.guess, step.pattern)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) out.push(w);
+  }
+  return out;
+}
+
+export function partitionWords(words: readonly string[], guess: string): Map<string, string[]> {
+  const buckets = new Map<string, string[]>();
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    const pat = computeScore(w, guess);
+    let list = buckets.get(pat);
+    if (!list) {
+      list = [];
+      buckets.set(pat, list);
+    }
+    list.push(w);
+  }
+  return buckets;
+}
+
+/** Exact subtree statistics for any node in a pre-computed CompactTree. */
+export function computeSubtreeStats(node: CompactTree, candidateSet: ReadonlySet<string>): SubtreeStats {
+  if (typeof node === "string") {
+    return { words: 1, total: 1, avg: 1, maxDepth: 1, colorings: 1 };
+  }
+  const [guess, children] = node;
+  const keys = Object.keys(children);
+  let words = 0;
+  let total = 0;
+  let maxDepth = 1;
+  for (let i = 0; i < keys.length; i++) {
+    const sub = computeSubtreeStats(children[keys[i]!]!, candidateSet);
+    words += sub.words;
+    total += sub.total + sub.words;
+    if (sub.maxDepth + 1 > maxDepth) maxDepth = sub.maxDepth + 1;
+  }
+  const hasSelf = candidateSet.has(guess);
+  if (hasSelf) {
+    words += 1;
+    total += 1;
+  }
+  const colorings = keys.length + (hasSelf ? 1 : 0);
+  return {
+    words,
+    total,
+    avg: words > 0 ? total / words : 0,
+    maxDepth,
+    colorings,
+  };
+}
+
+function estimateRemaining(bucketSize: number): number {
+  if (bucketSize <= 1) return bucketSize;
+  if (bucketSize === 2) return 1.5;
+  return 1 + 0.36 * Math.log2(bucketSize);
+}
+
+/**
+ * Fast live solver for arbitrary custom guesses or mid-game overrides.
+ * Returns ranked suggestions sorted by expected remaining guesses (then entropy).
+ */
+export function rankLiveGuesses(
+  candidates: readonly string[],
+  allowedGuesses: readonly string[],
+  limit = 6,
+): LiveSuggestion[] {
+  const n = candidates.length;
+  if (n === 0) return [];
+  if (n === 1) {
+    return [
+      {
+        guess: candidates[0]!,
+        entropy: 0,
+        expectedRemaining: 1,
+        buckets: 1,
+        maxBucket: 1,
+        inCandidates: true,
+      },
+    ];
+  }
+  if (n === 2) {
+    return [
+      {
+        guess: candidates[0]!,
+        entropy: 1,
+        expectedRemaining: 1.5,
+        buckets: 2,
+        maxBucket: 1,
+        inCandidates: true,
+      },
+      {
+        guess: candidates[1]!,
+        entropy: 1,
+        expectedRemaining: 1.5,
+        buckets: 2,
+        maxBucket: 1,
+        inCandidates: true,
+      },
+    ].slice(0, limit);
+  }
+
+  const candSet = new Set(candidates);
+  const counts = new Int32Array(PATTERNS);
+  const invN = 1 / n;
+
+  // When candidate pool is huge (> 800), pre-score guesses by letter-position frequency to keep JS < 40 ms.
+  let pool: readonly string[] = allowedGuesses;
+  if (n > 800 && allowedGuesses.length > 600) {
+    const posFreq = new Int32Array(5 * 26);
+    const anyFreq = new Int32Array(26);
+    for (let i = 0; i < n; i++) {
+      const w = candidates[i]!;
+      let seenMask = 0;
+      for (let p = 0; p < 5; p++) {
+        const ch = w.charCodeAt(p) - 97;
+        posFreq[p * 26 + ch] = (posFreq[p * 26 + ch] ?? 0) + 1;
+        const bit = 1 << ch;
+        if ((seenMask & bit) === 0) {
+          seenMask |= bit;
+          anyFreq[ch] = (anyFreq[ch] ?? 0) + 1;
+        }
+      }
+    }
+    const scored = new Array<{ w: string; s: number }>(allowedGuesses.length);
+    for (let i = 0; i < allowedGuesses.length; i++) {
+      const w = allowedGuesses[i]!;
+      let seenMask = 0;
+      let s = 0;
+      for (let p = 0; p < 5; p++) {
+        const ch = w.charCodeAt(p) - 97;
+        s += (posFreq[p * 26 + ch] ?? 0) * 1.4;
+        const bit = 1 << ch;
+        if ((seenMask & bit) === 0) {
+          seenMask |= bit;
+          s += anyFreq[ch] ?? 0;
+        }
+      }
+      scored[i] = { w, s };
+    }
+    scored.sort((a, b) => b.s - a.s);
+    pool = scored.slice(0, 400).map((x) => x.w);
+  }
+
+  const results: LiveSuggestion[] = [];
+  for (let i = 0; i < pool.length; i++) {
+    const g = pool[i]!;
+    counts.fill(0);
+    let maxBucket = 0;
+    let bucketCount = 0;
+
+    for (let j = 0; j < n; j++) {
+      const p = computeScoreInt(candidates[j]!, g);
+      const next = (counts[p] ?? 0) + 1;
+      counts[p] = next;
+      if (next === 1) bucketCount++;
+      if (next > maxBucket) maxBucket = next;
+    }
+
+    if (maxBucket === n) continue;
+
+    let entropy = 0;
+    let expRem = 1;
+    for (let p = 0; p < PATTERNS; p++) {
+      const c = counts[p] ?? 0;
+      if (c === 0) continue;
+      const prob = c * invN;
+      entropy -= prob * Math.log2(prob);
+      if (p !== ALL_GREEN_INT) {
+        expRem += prob * estimateRemaining(c);
+      }
+    }
+
+    results.push({
+      guess: g,
+      entropy,
+      expectedRemaining: expRem,
+      buckets: bucketCount,
+      maxBucket,
+      inCandidates: candSet.has(g),
+    });
+  }
+
+  results.sort((a, b) => {
+    if (Math.abs(a.expectedRemaining - b.expectedRemaining) > 1e-9) {
+      return a.expectedRemaining - b.expectedRemaining;
+    }
+    if (a.inCandidates !== b.inCandidates) return a.inCandidates ? -1 : 1;
+    return b.entropy - a.entropy;
+  });
+
+  return results.slice(0, limit);
+}

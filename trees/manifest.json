@@ -1,0 +1,574 @@
+{
+  "asOf": "2026-06-03",
+  "guesses": 14855,
+  "dictionaries": [
+    {
+      "id": "nyt-3209",
+      "label": "NYT 2026 expanded",
+      "words": 3209,
+      "file": "words-nyt-3209.txt",
+      "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions)."
+    },
+    {
+      "id": "all-14855",
+      "label": "All NYT valid words",
+      "words": 14855,
+      "file": "words-all-14855.txt",
+      "note": "Every 5-letter word accepted by NYT Wordle (superset of Collins Scrabble Words CSW21 5-letter lexicon)."
+    },
+    {
+      "id": "nyt-2983",
+      "label": "NYT 2026 core",
+      "words": 2983,
+      "file": "words-nyt-2983.txt",
+      "note": "NYT WordleBot filtered answer pool (excluding -ED past tenses)."
+    }
+  ],
+  "trees": [
+    {
+      "file": "nyt-3209.avg.tarse.json",
+      "dict": "nyt-3209",
+      "group": "avg",
+      "hard": false,
+      "word": "tarse",
+      "words": 3209,
+      "total": 11412,
+      "avg": 3.55625,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        68,
+        1464,
+        1507,
+        164,
+        6
+      ]
+    },
+    {
+      "file": "nyt-3209.avg.salet.json",
+      "dict": "nyt-3209",
+      "group": "avg",
+      "hard": false,
+      "word": "salet",
+      "words": 3209,
+      "total": 11434,
+      "avg": 3.5631,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        80,
+        1402,
+        1571,
+        152,
+        4
+      ]
+    },
+    {
+      "file": "nyt-3209.avg.caret.json",
+      "dict": "nyt-3209",
+      "group": "avg",
+      "hard": false,
+      "word": "caret",
+      "words": 3209,
+      "total": 11440,
+      "avg": 3.56497,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        76,
+        1401,
+        1574,
+        154,
+        3
+      ]
+    },
+    {
+      "file": "nyt-3209.avg.trace.json",
+      "dict": "nyt-3209",
+      "group": "avg",
+      "hard": false,
+      "word": "trace",
+      "words": 3209,
+      "total": 11472,
+      "avg": 3.57495,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        69,
+        1409,
+        1551,
+        172,
+        7
+      ]
+    },
+    {
+      "file": "nyt-3209.avg.slate.json",
+      "dict": "nyt-3209",
+      "group": "avg",
+      "hard": false,
+      "word": "slate",
+      "words": 3209,
+      "total": 11478,
+      "avg": 3.57682,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        68,
+        1410,
+        1551,
+        167,
+        12
+      ]
+    },
+    {
+      "file": "nyt-3209.avg.crane.json",
+      "dict": "nyt-3209",
+      "group": "avg",
+      "hard": false,
+      "word": "crane",
+      "words": 3209,
+      "total": 11491,
+      "avg": 3.58087,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        67,
+        1405,
+        1546,
+        183,
+        7
+      ]
+    },
+    {
+      "file": "nyt-3209.few5.ratel.json",
+      "dict": "nyt-3209",
+      "group": "few5",
+      "hard": false,
+      "word": "ratel",
+      "words": 3209,
+      "total": 11551,
+      "avg": 3.59956,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        69,
+        1254,
+        1779,
+        107
+      ]
+    },
+    {
+      "file": "nyt-3209.few5.taler.json",
+      "dict": "nyt-3209",
+      "group": "few5",
+      "hard": false,
+      "word": "taler",
+      "words": 3209,
+      "total": 11550,
+      "avg": 3.59925,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        64,
+        1268,
+        1767,
+        110
+      ]
+    },
+    {
+      "file": "nyt-3209.few5.alter.json",
+      "dict": "nyt-3209",
+      "group": "few5",
+      "hard": false,
+      "word": "alter",
+      "words": 3209,
+      "total": 11568,
+      "avg": 3.60486,
+      "maxDepth": 5,
+      "counts": [
+        1,
+        62,
+        1254,
+        1779,
+        113
+      ]
+    },
+    {
+      "file": "nyt-3209.few5.later.json",
+      "dict": "nyt-3209",
+      "group": "few5",
+      "hard": false,
+      "word": "later",
+      "words": 3209,
+      "total": 11569,
+      "avg": 3.60517,
+      "maxDepth": 5,
+      "counts": [
+        1,
+        73,
+        1231,
+        1791,
+        113
+      ]
+    },
+    {
+      "file": "nyt-3209.few5.artel.json",
+      "dict": "nyt-3209",
+      "group": "few5",
+      "hard": false,
+      "word": "artel",
+      "words": 3209,
+      "total": 11550,
+      "avg": 3.59925,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        65,
+        1276,
+        1748,
+        120
+      ]
+    },
+    {
+      "file": "nyt-3209.few5.caret.json",
+      "dict": "nyt-3209",
+      "group": "few5",
+      "hard": false,
+      "word": "caret",
+      "words": 3209,
+      "total": 11495,
+      "avg": 3.58211,
+      "maxDepth": 5,
+      "counts": [
+        1,
+        76,
+        1316,
+        1686,
+        130
+      ]
+    },
+    {
+      "file": "nyt-3209.hard.tarse.json",
+      "dict": "nyt-3209",
+      "group": "hard",
+      "hard": true,
+      "word": "tarse",
+      "words": 3209,
+      "total": 11834,
+      "avg": 3.68775,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        139,
+        1200,
+        1464,
+        336,
+        70
+      ]
+    },
+    {
+      "file": "nyt-3209.hard.rants.json",
+      "dict": "nyt-3209",
+      "group": "hard",
+      "hard": true,
+      "word": "rants",
+      "words": 3209,
+      "total": 11911,
+      "avg": 3.71175,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        84,
+        1203,
+        1545,
+        308,
+        69
+      ]
+    },
+    {
+      "file": "nyt-3209.hard.plait.json",
+      "dict": "nyt-3209",
+      "group": "hard",
+      "hard": true,
+      "word": "plait",
+      "words": 3209,
+      "total": 11921,
+      "avg": 3.71486,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        111,
+        1140,
+        1566,
+        332,
+        59
+      ]
+    },
+    {
+      "file": "nyt-3209.hard.cramp.json",
+      "dict": "nyt-3209",
+      "group": "hard",
+      "hard": true,
+      "word": "cramp",
+      "words": 3209,
+      "total": 12068,
+      "avg": 3.76067,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        93,
+        1042,
+        1661,
+        361,
+        51
+      ]
+    },
+    {
+      "file": "all-14855.avg.salet.json",
+      "dict": "all-14855",
+      "group": "avg",
+      "hard": false,
+      "word": "salet",
+      "words": 14855,
+      "total": 61077,
+      "avg": 4.11154,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        52,
+        2502,
+        8428,
+        3482,
+        386,
+        4
+      ]
+    },
+    {
+      "file": "all-14855.avg.slate.json",
+      "dict": "all-14855",
+      "group": "avg",
+      "hard": false,
+      "word": "slate",
+      "words": 14855,
+      "total": 61310,
+      "avg": 4.12723,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        51,
+        2486,
+        8307,
+        3545,
+        459,
+        6
+      ]
+    },
+    {
+      "file": "all-14855.avg.tarse.json",
+      "dict": "all-14855",
+      "group": "avg",
+      "hard": false,
+      "word": "tarse",
+      "words": 14855,
+      "total": 61487,
+      "avg": 4.13915,
+      "maxDepth": 8,
+      "counts": [
+        1,
+        48,
+        2515,
+        8114,
+        3687,
+        477,
+        12,
+        1
+      ]
+    },
+    {
+      "file": "all-14855.avg.trace.json",
+      "dict": "all-14855",
+      "group": "avg",
+      "hard": false,
+      "word": "trace",
+      "words": 14855,
+      "total": 61728,
+      "avg": 4.15537,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        60,
+        2374,
+        8141,
+        3762,
+        508,
+        9
+      ]
+    },
+    {
+      "file": "all-14855.hard.cramp.json",
+      "dict": "all-14855",
+      "group": "hard",
+      "hard": true,
+      "word": "cramp",
+      "words": 14855,
+      "total": 66913,
+      "avg": 4.50441,
+      "maxDepth": 13,
+      "counts": [
+        1,
+        136,
+        2029,
+        6247,
+        4292,
+        1409,
+        456,
+        177,
+        63,
+        26,
+        13,
+        5,
+        1
+      ]
+    },
+    {
+      "file": "all-14855.hard.chomp.json",
+      "dict": "all-14855",
+      "group": "hard",
+      "hard": true,
+      "word": "chomp",
+      "words": 14855,
+      "total": 67858,
+      "avg": 4.56802,
+      "maxDepth": 12,
+      "counts": [
+        1,
+        117,
+        1810,
+        5987,
+        4644,
+        1509,
+        490,
+        193,
+        61,
+        28,
+        12,
+        3
+      ]
+    },
+    {
+      "file": "nyt-2983.avg.tarse.json",
+      "dict": "nyt-2983",
+      "group": "avg",
+      "hard": false,
+      "word": "tarse",
+      "words": 2983,
+      "total": 10474,
+      "avg": 3.51123,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        68,
+        1438,
+        1363,
+        112,
+        2
+      ]
+    },
+    {
+      "file": "nyt-2983.avg.salet.json",
+      "dict": "nyt-2983",
+      "group": "avg",
+      "hard": false,
+      "word": "salet",
+      "words": 2983,
+      "total": 10505,
+      "avg": 3.52162,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        78,
+        1372,
+        1433,
+        99,
+        1
+      ]
+    },
+    {
+      "file": "nyt-2983.avg.trace.json",
+      "dict": "nyt-2983",
+      "group": "avg",
+      "hard": false,
+      "word": "trace",
+      "words": 2983,
+      "total": 10515,
+      "avg": 3.52497,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        67,
+        1401,
+        1396,
+        115,
+        3
+      ]
+    },
+    {
+      "file": "nyt-2983.avg.slate.json",
+      "dict": "nyt-2983",
+      "group": "avg",
+      "hard": false,
+      "word": "slate",
+      "words": 2983,
+      "total": 10505,
+      "avg": 3.52162,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        69,
+        1407,
+        1390,
+        111,
+        5
+      ]
+    },
+    {
+      "file": "nyt-2983.hard.tarse.json",
+      "dict": "nyt-2983",
+      "group": "hard",
+      "hard": true,
+      "word": "tarse",
+      "words": 2983,
+      "total": 10814,
+      "avg": 3.62521,
+      "maxDepth": 7,
+      "counts": [
+        0,
+        136,
+        1193,
+        1348,
+        266,
+        39,
+        1
+      ]
+    },
+    {
+      "file": "nyt-2983.hard.cramp.json",
+      "dict": "nyt-2983",
+      "group": "hard",
+      "hard": true,
+      "word": "cramp",
+      "words": 2983,
+      "total": 11052,
+      "avg": 3.70499,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        92,
+        1039,
+        1538,
+        280,
+        33
+      ]
+    }
+  ]
+}
