@@ -248,6 +248,84 @@
       ]
     },
     {
+      "file": "nyt-3209.luck.weighted.taler.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "taler",
+      "words": 3209,
+      "total": 11627,
+      "avg": 3.62325,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        62,
+        1218,
+        1796,
+        133
+      ],
+      "label": "Size-weighted"
+    },
+    {
+      "file": "nyt-3209.luck.top3.taler.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "taler",
+      "words": 3209,
+      "total": 11588,
+      "avg": 3.61109,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        66,
+        1257,
+        1750,
+        131,
+        5
+      ],
+      "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-3209.luck.uniform.salet.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "salet",
+      "words": 3209,
+      "total": 11599,
+      "avg": 3.61452,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        72,
+        1358,
+        1525,
+        243,
+        11
+      ],
+      "label": "Uniform pattern"
+    },
+    {
+      "file": "nyt-3209.luck.p3.trace.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "trace",
+      "words": 3209,
+      "total": 11529,
+      "avg": 3.59271,
+      "maxDepth": 5,
+      "counts": [
+        1,
+        67,
+        1457,
+        1397,
+        287
+      ],
+      "label": "Max \u22643 wins"
+    },
+    {
       "file": "nyt-3209.hard.tarse.json",
       "dict": "nyt-3209",
       "group": "hard",
@@ -398,6 +476,94 @@
         389,
         26
       ]
+    },
+    {
+      "file": "nyt-3209.luck-hard.weighted.taler.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "taler",
+      "words": 3209,
+      "total": 12094,
+      "avg": 3.76878,
+      "maxDepth": 7,
+      "counts": [
+        0,
+        89,
+        1036,
+        1679,
+        345,
+        53,
+        7
+      ],
+      "label": "Size-weighted"
+    },
+    {
+      "file": "nyt-3209.luck-hard.top3.taler.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "taler",
+      "words": 3209,
+      "total": 12282,
+      "avg": 3.82736,
+      "maxDepth": 11,
+      "counts": [
+        0,
+        105,
+        1060,
+        1542,
+        368,
+        85,
+        29,
+        13,
+        4,
+        2,
+        1
+      ],
+      "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-3209.luck-hard.uniform.clamp.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "clamp",
+      "words": 3209,
+      "total": 12393,
+      "avg": 3.86195,
+      "maxDepth": 8,
+      "counts": [
+        1,
+        71,
+        936,
+        1673,
+        445,
+        59,
+        21,
+        3
+      ],
+      "label": "Uniform pattern"
+    },
+    {
+      "file": "nyt-3209.luck-hard.p3.tarse.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "tarse",
+      "words": 3209,
+      "total": 11892,
+      "avg": 3.70583,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        134,
+        1247,
+        1353,
+        379,
+        96
+      ],
+      "label": "Max \u22643 wins"
     },
     {
       "file": "all-14855.avg.salet.json",
@@ -561,6 +727,70 @@
       ]
     },
     {
+      "file": "all-14855.luck.weighted.tares.json",
+      "dict": "all-14855",
+      "group": "luck",
+      "hard": false,
+      "word": "tares",
+      "words": 14855,
+      "total": 61631,
+      "avg": 4.14884,
+      "maxDepth": 8,
+      "counts": [
+        1,
+        59,
+        2199,
+        8452,
+        3768,
+        366,
+        9,
+        1
+      ],
+      "label": "Size-weighted"
+    },
+    {
+      "file": "all-14855.luck.top3.tares.json",
+      "dict": "all-14855",
+      "group": "luck",
+      "hard": false,
+      "word": "tares",
+      "words": 14855,
+      "total": 61868,
+      "avg": 4.16479,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        59,
+        2297,
+        8150,
+        3856,
+        466,
+        26
+      ],
+      "label": "Top-3 random"
+    },
+    {
+      "file": "all-14855.luck.uniform.salet.json",
+      "dict": "all-14855",
+      "group": "luck",
+      "hard": false,
+      "word": "salet",
+      "words": 14855,
+      "total": 61693,
+      "avg": 4.15301,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        45,
+        2474,
+        8106,
+        3654,
+        539,
+        36
+      ],
+      "label": "Uniform pattern"
+    },
+    {
       "file": "all-14855.hard.cramp.json",
       "dict": "all-14855",
       "group": "hard",
@@ -612,6 +842,30 @@
       ]
     },
     {
+      "file": "all-14855.adv-hard.thump.json",
+      "dict": "all-14855",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "thump",
+      "words": 14855,
+      "total": 68015,
+      "avg": 4.57859,
+      "maxDepth": 11,
+      "counts": [
+        1,
+        114,
+        1885,
+        6050,
+        4452,
+        1434,
+        533,
+        218,
+        107,
+        42,
+        19
+      ]
+    },
+    {
       "file": "all-14855.adv-hard.chomp.json",
       "dict": "all-14855",
       "group": "adv-hard",
@@ -636,28 +890,63 @@
       ]
     },
     {
-      "file": "all-14855.adv-hard.thump.json",
+      "file": "all-14855.luck-hard.top3.tares.json",
       "dict": "all-14855",
-      "group": "adv-hard",
+      "group": "luck-hard",
       "hard": true,
-      "word": "thump",
+      "word": "tares",
       "words": 14855,
-      "total": 68015,
-      "avg": 4.57859,
-      "maxDepth": 11,
+      "total": 69416,
+      "avg": 4.6729,
+      "maxDepth": 14,
       "counts": [
         1,
-        114,
-        1885,
-        6050,
-        4452,
-        1434,
-        533,
-        218,
-        107,
-        42,
-        19
-      ]
+        200,
+        2218,
+        5555,
+        3902,
+        1594,
+        687,
+        350,
+        170,
+        89,
+        51,
+        21,
+        13,
+        4
+      ],
+      "label": "Top-3 random"
+    },
+    {
+      "file": "all-14855.luck-hard.uniform.clamp.json",
+      "dict": "all-14855",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "clamp",
+      "words": 14855,
+      "total": 68171,
+      "avg": 4.58909,
+      "maxDepth": 17,
+      "counts": [
+        1,
+        128,
+        1856,
+        5989,
+        4476,
+        1486,
+        542,
+        219,
+        87,
+        43,
+        16,
+        7,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "label": "Uniform pattern"
     },
     {
       "file": "nyt-2983.avg.tarse.json",
@@ -808,6 +1097,84 @@
       ]
     },
     {
+      "file": "nyt-2983.luck.weighted.taler.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "taler",
+      "words": 2983,
+      "total": 10715,
+      "avg": 3.59202,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        62,
+        1181,
+        1652,
+        88
+      ],
+      "label": "Size-weighted"
+    },
+    {
+      "file": "nyt-2983.luck.top3.taler.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "taler",
+      "words": 2983,
+      "total": 10696,
+      "avg": 3.58565,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        66,
+        1210,
+        1603,
+        102,
+        2
+      ],
+      "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-2983.luck.uniform.salet.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "salet",
+      "words": 2983,
+      "total": 10663,
+      "avg": 3.57459,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        70,
+        1319,
+        1409,
+        180,
+        5
+      ],
+      "label": "Uniform pattern"
+    },
+    {
+      "file": "nyt-2983.luck.p3.trace.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "trace",
+      "words": 2983,
+      "total": 10550,
+      "avg": 3.53671,
+      "maxDepth": 5,
+      "counts": [
+        1,
+        68,
+        1438,
+        1281,
+        195
+      ],
+      "label": "Max \u22643 wins"
+    },
+    {
       "file": "nyt-2983.hard.tarse.json",
       "dict": "nyt-2983",
       "group": "hard",
@@ -847,25 +1214,6 @@
       ]
     },
     {
-      "file": "nyt-2983.adv-hard.clamp.json",
-      "dict": "nyt-2983",
-      "group": "adv-hard",
-      "hard": true,
-      "word": "clamp",
-      "words": 2983,
-      "total": 11077,
-      "avg": 3.71338,
-      "maxDepth": 6,
-      "counts": [
-        1,
-        86,
-        1013,
-        1554,
-        325,
-        4
-      ]
-    },
-    {
       "file": "nyt-2983.adv-hard.scamp.json",
       "dict": "nyt-2983",
       "group": "adv-hard",
@@ -882,6 +1230,25 @@
         1618,
         342,
         2
+      ]
+    },
+    {
+      "file": "nyt-2983.adv-hard.clamp.json",
+      "dict": "nyt-2983",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "clamp",
+      "words": 2983,
+      "total": 11077,
+      "avg": 3.71338,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        86,
+        1013,
+        1554,
+        325,
+        4
       ]
     },
     {
@@ -921,6 +1288,95 @@
         319,
         6
       ]
+    },
+    {
+      "file": "nyt-2983.luck-hard.weighted.taler.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "taler",
+      "words": 2983,
+      "total": 11074,
+      "avg": 3.71237,
+      "maxDepth": 7,
+      "counts": [
+        0,
+        88,
+        1023,
+        1570,
+        267,
+        31,
+        4
+      ],
+      "label": "Size-weighted"
+    },
+    {
+      "file": "nyt-2983.luck-hard.top3.taler.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "taler",
+      "words": 2983,
+      "total": 11232,
+      "avg": 3.76534,
+      "maxDepth": 11,
+      "counts": [
+        0,
+        101,
+        1035,
+        1447,
+        310,
+        62,
+        17,
+        7,
+        1,
+        2,
+        1
+      ],
+      "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-2983.luck-hard.uniform.clamp.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "clamp",
+      "words": 2983,
+      "total": 11276,
+      "avg": 3.78009,
+      "maxDepth": 8,
+      "counts": [
+        1,
+        74,
+        935,
+        1596,
+        338,
+        27,
+        10,
+        2
+      ],
+      "label": "Uniform pattern"
+    },
+    {
+      "file": "nyt-2983.luck-hard.p3.tarse.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "tarse",
+      "words": 2983,
+      "total": 10860,
+      "avg": 3.64063,
+      "maxDepth": 7,
+      "counts": [
+        0,
+        132,
+        1238,
+        1245,
+        307,
+        60,
+        1
+      ],
+      "label": "Max \u22643 wins"
     }
   ]
 }

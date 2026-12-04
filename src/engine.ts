@@ -1,7 +1,7 @@
 export type CompactTree = string | [string, Record<string, CompactTree>];
 
-export type TreeGroup = "avg" | "adv" | "hard" | "adv-hard";
-export type LiveStrategy = "avg" | "minimax";
+export type TreeGroup = "avg" | "adv" | "luck" | "hard" | "adv-hard" | "luck-hard";
+export type LiveStrategy = "avg" | "minimax" | "weighted" | "top3" | "uniform" | "p3";
 
 export interface TreeMeta {
   file: string;
@@ -9,6 +9,7 @@ export interface TreeMeta {
   group: TreeGroup;
   hard: boolean;
   word: string;
+  label?: string;
   words: number;
   total: number;
   avg: number;
@@ -260,7 +261,11 @@ function estimateRemaining(bucketSize: number): number {
 /**
  * Fast live solver for arbitrary custom guesses or mid-game overrides.
  * - "avg": sorts by expected remaining guesses (then entropy).
- * - "minimax": sorts by smallest worst-case bucket size (then fewest max-size buckets, then expected remaining).
+ * - "minimax": sorts by smallest worst-case bucket size (then fewest max-size buckets).
+ * - "weighted": minimises expected remaining guesses under a size-weighted (|B|^2) adversary.
+ * - "top3": minimises expected remaining guesses under a uniform top-3 largest-bucket adversary.
+ * - "uniform": minimises expected remaining guesses under a uniform non-winning pattern adversary.
+ * - "p3": maximises singleton buckets + in-candidate hit probability (for <=3-guess wins).
  */
 export function rankLiveGuesses(
   candidates: readonly string[],
@@ -345,7 +350,13 @@ export function rankLiveGuesses(
     pool = scored.slice(0, 400).map((x) => x.w);
   }
 
-  const results: (LiveSuggestion & { maxBucketTies: number })[] = [];
+  const results: (LiveSuggestion & {
+    maxBucketTies: number;
+    weightedExp: number;
+    top3Exp: number;
+    uniformExp: number;
+    singletons: number;
+  })[] = [];
   for (let i = 0; i < pool.length; i++) {
     const g = pool[i]!;
     counts.fill(0);
@@ -365,16 +376,50 @@ export function rankLiveGuesses(
     let entropy = 0;
     let expRem = 1;
     let maxBucketTies = 0;
+    let wDenom = 0;
+    let wNumer = 0;
+    let unifSum = 0;
+    let nonWinCount = 0;
+    let singletons = 0;
+    let t1 = 0;
+    let t2 = 0;
+    let t3 = 0;
+
     for (let p = 0; p < PATTERNS; p++) {
       const c = counts[p] ?? 0;
       if (c === 0) continue;
       const prob = c * invN;
       entropy -= prob * Math.log2(prob);
       if (p !== ALL_GREEN_INT) {
-        expRem += prob * estimateRemaining(c);
+        const est = estimateRemaining(c);
+        expRem += prob * est;
+        const w2 = c * c;
+        wDenom += w2;
+        wNumer += w2 * est;
+        unifSum += est;
+        nonWinCount++;
+        if (c === 1) singletons++;
         if (c === maxBucket) maxBucketTies++;
+        if (c >= t1) {
+          t3 = t2;
+          t2 = t1;
+          t1 = c;
+        } else if (c >= t2) {
+          t3 = t2;
+          t2 = c;
+        } else if (c > t3) {
+          t3 = c;
+        }
       }
     }
+    const weightedExp = 1 + (wDenom > 0 ? wNumer / wDenom : 0);
+    const uniformExp = 1 + (nonWinCount > 0 ? unifSum / nonWinCount : 0);
+    const topK = Math.min(3, nonWinCount);
+    const topSum =
+      (t1 > 0 ? estimateRemaining(t1) : 0) +
+      (t2 > 0 ? estimateRemaining(t2) : 0) +
+      (t3 > 0 ? estimateRemaining(t3) : 0);
+    const top3Exp = 1 + (topK > 0 ? topSum / topK : 0);
 
     results.push({
       guess: g,
@@ -384,6 +429,10 @@ export function rankLiveGuesses(
       maxBucket,
       inCandidates: candSet.has(g),
       maxBucketTies,
+      weightedExp,
+      top3Exp,
+      uniformExp,
+      singletons,
     });
   }
 
@@ -397,6 +446,29 @@ export function rankLiveGuesses(
       if (a.inCandidates !== b.inCandidates) return a.inCandidates ? -1 : 1;
       return b.entropy - a.entropy;
     }
+    if (strategy === "weighted") {
+      if (Math.abs(a.weightedExp - b.weightedExp) > 1e-9) return a.weightedExp - b.weightedExp;
+      if (a.maxBucket !== b.maxBucket) return a.maxBucket - b.maxBucket;
+      return b.entropy - a.entropy;
+    }
+    if (strategy === "top3") {
+      if (Math.abs(a.top3Exp - b.top3Exp) > 1e-9) return a.top3Exp - b.top3Exp;
+      if (a.maxBucket !== b.maxBucket) return a.maxBucket - b.maxBucket;
+      return b.entropy - a.entropy;
+    }
+    if (strategy === "uniform") {
+      if (Math.abs(a.uniformExp - b.uniformExp) > 1e-9) return a.uniformExp - b.uniformExp;
+      return b.buckets - a.buckets;
+    }
+    if (strategy === "p3") {
+      const sa = a.singletons + (a.inCandidates ? 1 : 0);
+      const sb = b.singletons + (b.inCandidates ? 1 : 0);
+      if (sa !== sb) return sb - sa;
+      if (Math.abs(a.expectedRemaining - b.expectedRemaining) > 1e-9) {
+        return a.expectedRemaining - b.expectedRemaining;
+      }
+      return b.entropy - a.entropy;
+    }
     if (Math.abs(a.expectedRemaining - b.expectedRemaining) > 1e-9) {
       return a.expectedRemaining - b.expectedRemaining;
     }
@@ -404,5 +476,16 @@ export function rankLiveGuesses(
     return b.entropy - a.entropy;
   });
 
-  return results.slice(0, limit).map(({ maxBucketTies: _ties, ...rest }) => rest);
+  return results
+    .slice(0, limit)
+    .map(
+      ({
+        maxBucketTies: _ties,
+        weightedExp: _we,
+        top3Exp: _t3,
+        uniformExp: _ue,
+        singletons: _s,
+        ...rest
+      }) => rest,
+    );
 }
