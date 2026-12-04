@@ -189,34 +189,40 @@ export function partitionWords(words: readonly string[], guess: string): Map<str
   return buckets;
 }
 
-/** Exact subtree statistics for any node in a pre-computed CompactTree. */
-export function computeSubtreeStats(node: CompactTree, candidateSet: ReadonlySet<string>): SubtreeStats {
+/** Exact subtree statistics for any node in a pre-computed CompactTree given its remaining `candidates`. */
+export function computeSubtreeStats(node: CompactTree, candidates: readonly string[]): SubtreeStats {
   if (typeof node === "string") {
     return { words: 1, total: 1, avg: 1, maxDepth: 1, colorings: 1 };
   }
-  const [guess, children] = node;
-  const keys = Object.keys(children);
-  let words = 0;
   let total = 0;
-  let maxDepth = 1;
-  for (let i = 0; i < keys.length; i++) {
-    const sub = computeSubtreeStats(children[keys[i]!]!, candidateSet);
-    words += sub.words;
-    total += sub.total + sub.words;
-    if (sub.maxDepth + 1 > maxDepth) maxDepth = sub.maxDepth + 1;
+  let maxDepth = 0;
+  const firstPatterns = new Set<string>();
+
+  for (let i = 0; i < candidates.length; i++) {
+    const ans = candidates[i]!;
+    let cur: CompactTree = node;
+    let depth = 0;
+    while (true) {
+      depth++;
+      const guess = typeof cur === "string" ? cur : cur[0];
+      const pat = computeScore(ans, guess);
+      if (depth === 1) firstPatterns.add(pat);
+      if (pat === ALL_GREEN || typeof cur === "string") break;
+      const next: CompactTree | undefined = cur[1][pat];
+      if (next === undefined) break;
+      cur = next;
+    }
+    total += depth;
+    if (depth > maxDepth) maxDepth = depth;
   }
-  const hasSelf = candidateSet.has(guess);
-  if (hasSelf) {
-    words += 1;
-    total += 1;
-  }
-  const colorings = keys.length + (hasSelf ? 1 : 0);
+
+  const words = candidates.length;
   return {
     words,
     total,
     avg: words > 0 ? total / words : 0,
     maxDepth,
-    colorings,
+    colorings: firstPatterns.size,
   };
 }
 

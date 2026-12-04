@@ -54,26 +54,26 @@ test("filterCandidates and filterHardAllowed prune accurately", () => {
 });
 
 test("computeSubtreeStats calculates exact counts and averages", () => {
-  const answers = new Set(["blush", "focal", "humph"]);
-  const tree: CompactTree = [
+  const answers = ["blush", "focal", "humph"];
+  const exactTree: CompactTree = [
     "crane",
     {
-      "00000": "blush",
-      "10000": ["focal", { "00000": "humph" }],
+      "00000": ["blush", { "00102": "humph" }],
+      "10100": "focal",
     },
   ];
-  // blush: 2 guesses; focal: 2 guesses; humph: 3 guesses -> total = 7, words = 3
-  const rootStats = computeSubtreeStats(tree, answers);
+  // blush: crane(00000)->blush(22222) = 2; humph: crane(00000)->blush(00102)->humph(22222) = 3; focal: crane(10100)->focal(22222) = 2 -> total = 7
+  const rootStats = computeSubtreeStats(exactTree, answers);
   expect(rootStats.words).toBe(3);
   expect(rootStats.total).toBe(7);
   expect(rootStats.maxDepth).toBe(3);
   expect(rootStats.colorings).toBe(2);
 
-  const leafStats = computeSubtreeStats("blush", answers);
+  const leafStats = computeSubtreeStats("blush", ["blush"]);
   expect(leafStats).toEqual({ words: 1, total: 1, avg: 1, maxDepth: 1, colorings: 1 });
 
-  const twoWordTree: CompactTree = ["focal", { "00000": "humph" }];
-  const twoStats = computeSubtreeStats(twoWordTree, answers);
+  const twoWordTree: CompactTree = ["blush", { "00102": "humph" }];
+  const twoStats = computeSubtreeStats(twoWordTree, ["blush", "humph"]);
   expect(twoStats.words).toBe(2);
   expect(twoStats.total).toBe(3);
   expect(twoStats.avg).toBe(1.5);
