@@ -1,9 +1,12 @@
 export type CompactTree = string | [string, Record<string, CompactTree>];
 
+export type TreeGroup = "avg" | "adv" | "hard" | "adv-hard";
+export type LiveStrategy = "avg" | "minimax";
+
 export interface TreeMeta {
   file: string;
   dict: string;
-  group: "avg" | "few5" | "hard";
+  group: TreeGroup;
   hard: boolean;
   word: string;
   words: number;
@@ -38,7 +41,9 @@ export interface SubtreeStats {
   total: number;
   avg: number;
   maxDepth: number;
+  worstCount: number;
   colorings: number;
+  worstPatterns: Set<string>;
 }
 
 export interface LiveSuggestion {
@@ -192,28 +197,46 @@ export function partitionWords(words: readonly string[], guess: string): Map<str
 /** Exact subtree statistics for any node in a pre-computed CompactTree given its remaining `candidates`. */
 export function computeSubtreeStats(node: CompactTree, candidates: readonly string[]): SubtreeStats {
   if (typeof node === "string") {
-    return { words: 1, total: 1, avg: 1, maxDepth: 1, colorings: 1 };
+    return { words: 1, total: 1, avg: 1, maxDepth: 1, worstCount: 1, colorings: 1, worstPatterns: new Set([ALL_GREEN]) };
   }
   let total = 0;
   let maxDepth = 0;
+  let worstCount = 0;
   const firstPatterns = new Set<string>();
+  const patMaxDepth = new Map<string, number>();
 
   for (let i = 0; i < candidates.length; i++) {
     const ans = candidates[i]!;
     let cur: CompactTree = node;
     let depth = 0;
+    let firstPat = "";
     while (true) {
       depth++;
       const guess = typeof cur === "string" ? cur : cur[0];
       const pat = computeScore(ans, guess);
-      if (depth === 1) firstPatterns.add(pat);
+      if (depth === 1) {
+        firstPat = pat;
+        firstPatterns.add(pat);
+      }
       if (pat === ALL_GREEN || typeof cur === "string") break;
       const next: CompactTree | undefined = cur[1][pat];
       if (next === undefined) break;
       cur = next;
     }
     total += depth;
-    if (depth > maxDepth) maxDepth = depth;
+    const prevPatMax = patMaxDepth.get(firstPat) ?? 0;
+    if (depth > prevPatMax) patMaxDepth.set(firstPat, depth);
+    if (depth > maxDepth) {
+      maxDepth = depth;
+      worstCount = 1;
+    } else if (depth === maxDepth) {
+      worstCount++;
+    }
+  }
+
+  const worstPatterns = new Set<string>();
+  for (const [pat, d] of patMaxDepth) {
+    if (d === maxDepth) worstPatterns.add(pat);
   }
 
   const words = candidates.length;
@@ -222,7 +245,9 @@ export function computeSubtreeStats(node: CompactTree, candidates: readonly stri
     total,
     avg: words > 0 ? total / words : 0,
     maxDepth,
+    worstCount,
     colorings: firstPatterns.size,
+    worstPatterns,
   };
 }
 
@@ -234,12 +259,14 @@ function estimateRemaining(bucketSize: number): number {
 
 /**
  * Fast live solver for arbitrary custom guesses or mid-game overrides.
- * Returns ranked suggestions sorted by expected remaining guesses (then entropy).
+ * - "avg": sorts by expected remaining guesses (then entropy).
+ * - "minimax": sorts by smallest worst-case bucket size (then fewest max-size buckets, then expected remaining).
  */
 export function rankLiveGuesses(
   candidates: readonly string[],
   allowedGuesses: readonly string[],
   limit = 6,
+  strategy: LiveStrategy = "avg",
 ): LiveSuggestion[] {
   const n = candidates.length;
   if (n === 0) return [];
@@ -318,7 +345,7 @@ export function rankLiveGuesses(
     pool = scored.slice(0, 400).map((x) => x.w);
   }
 
-  const results: LiveSuggestion[] = [];
+  const results: (LiveSuggestion & { maxBucketTies: number })[] = [];
   for (let i = 0; i < pool.length; i++) {
     const g = pool[i]!;
     counts.fill(0);
@@ -330,13 +357,14 @@ export function rankLiveGuesses(
       const next = (counts[p] ?? 0) + 1;
       counts[p] = next;
       if (next === 1) bucketCount++;
-      if (next > maxBucket) maxBucket = next;
+      if (p !== ALL_GREEN_INT && next > maxBucket) maxBucket = next;
     }
 
     if (maxBucket === n) continue;
 
     let entropy = 0;
     let expRem = 1;
+    let maxBucketTies = 0;
     for (let p = 0; p < PATTERNS; p++) {
       const c = counts[p] ?? 0;
       if (c === 0) continue;
@@ -344,6 +372,7 @@ export function rankLiveGuesses(
       entropy -= prob * Math.log2(prob);
       if (p !== ALL_GREEN_INT) {
         expRem += prob * estimateRemaining(c);
+        if (c === maxBucket) maxBucketTies++;
       }
     }
 
@@ -354,10 +383,20 @@ export function rankLiveGuesses(
       buckets: bucketCount,
       maxBucket,
       inCandidates: candSet.has(g),
+      maxBucketTies,
     });
   }
 
   results.sort((a, b) => {
+    if (strategy === "minimax") {
+      if (a.maxBucket !== b.maxBucket) return a.maxBucket - b.maxBucket;
+      if (a.maxBucketTies !== b.maxBucketTies) return a.maxBucketTies - b.maxBucketTies;
+      if (Math.abs(a.expectedRemaining - b.expectedRemaining) > 1e-9) {
+        return a.expectedRemaining - b.expectedRemaining;
+      }
+      if (a.inCandidates !== b.inCandidates) return a.inCandidates ? -1 : 1;
+      return b.entropy - a.entropy;
+    }
     if (Math.abs(a.expectedRemaining - b.expectedRemaining) > 1e-9) {
       return a.expectedRemaining - b.expectedRemaining;
     }
@@ -365,5 +404,5 @@ export function rankLiveGuesses(
     return b.entropy - a.entropy;
   });
 
-  return results.slice(0, limit);
+  return results.slice(0, limit).map(({ maxBucketTies: _ties, ...rest }) => rest);
 }

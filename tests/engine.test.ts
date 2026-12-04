@@ -70,7 +70,10 @@ test("computeSubtreeStats calculates exact counts and averages", () => {
   expect(rootStats.colorings).toBe(2);
 
   const leafStats = computeSubtreeStats("blush", ["blush"]);
-  expect(leafStats).toEqual({ words: 1, total: 1, avg: 1, maxDepth: 1, colorings: 1 });
+  expect(leafStats.words).toBe(1);
+  expect(leafStats.total).toBe(1);
+  expect(leafStats.maxDepth).toBe(1);
+  expect(leafStats.worstCount).toBe(1);
 
   const twoWordTree: CompactTree = ["blush", { "00102": "humph" }];
   const twoStats = computeSubtreeStats(twoWordTree, ["blush", "humph"]);
@@ -78,13 +81,19 @@ test("computeSubtreeStats calculates exact counts and averages", () => {
   expect(twoStats.total).toBe(3);
   expect(twoStats.avg).toBe(1.5);
   expect(twoStats.colorings).toBe(2);
+  expect(twoStats.worstCount).toBe(1);
+  expect(twoStats.worstPatterns.has("00102")).toBe(true);
 });
 
-test("rankLiveGuesses finds optimal splitting guesses", () => {
+test("rankLiveGuesses finds optimal splitting guesses in both average and minimax strategies", () => {
   const candidates = ["batch", "catch", "hatch", "match", "patch", "watch"];
   const allowed = [...candidates, "chomp", "plumb", "brunt", "wimpish".slice(0, 5), "brawp", "chump"];
-  // "chump" distinguishes c, h, m, p (4 of 6) + leaves b, w -> way better than guessing "batch"
-  const ranked = rankLiveGuesses(candidates, allowed, 3);
-  expect(["chomp", "chump"]).toContain(ranked[0]?.guess);
+  const ranked = rankLiveGuesses(candidates, allowed, 3, "avg");
+  expect(["chomp", "chump"]).toContain(ranked[0]!.guess);
   expect(ranked[0]!.expectedRemaining).toBeLessThan(2.5);
+
+  const advCands = ["batch", "hatch", "match", "patch", "watch"];
+  const minimax = rankLiveGuesses(advCands, [...advCands, "wombs"], 3, "minimax");
+  expect(minimax[0]!.guess).toBe("wombs");
+  expect(minimax[0]!.maxBucket).toBe(2);
 });

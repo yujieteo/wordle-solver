@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and verify all optimal Wordle decision trees in parallel."""
+"""Generate and verify all optimal Wordle decision trees (average + adversarial, normal + hard)."""
 
 import concurrent.futures
 import json
@@ -13,47 +13,74 @@ DATA = ROOT / "data"
 TREES = ROOT / "trees"
 TREES.mkdir(parents=True, exist_ok=True)
 
+# (dict_id, ans_file, group, hard, word, mode_arg, strict, max_depth, beam, deep_beam)
 JOBS = [
     # NYT 2026 Expanded (3,209 answers, 14,855 guesses)
-    # Fastest Average
-    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "tarse", 6, 60, 25),
-    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "salet", 6, 60, 25),
-    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "caret", 6, 60, 25),
-    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "trace", 6, 60, 25),
-    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "slate", 6, 60, 25),
-    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "crane", 6, 60, 25),
-    # Fewest 5+ (max depth 5, zero 6-guess words!)
-    ("nyt-3209", "words-nyt-3209.txt", "few5", False, "ratel", 5, 50, 22),
-    ("nyt-3209", "words-nyt-3209.txt", "few5", False, "taler", 5, 50, 22),
-    ("nyt-3209", "words-nyt-3209.txt", "few5", False, "alter", 5, 50, 22),
-    ("nyt-3209", "words-nyt-3209.txt", "few5", False, "later", 5, 50, 22),
-    ("nyt-3209", "words-nyt-3209.txt", "few5", False, "artel", 5, 50, 22),
-    ("nyt-3209", "words-nyt-3209.txt", "few5", False, "caret", 5, 50, 22),
-    # Hard Mode (max depth 6, 100% win rate!)
-    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "tarse", 6, 60, 30),
-    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "rants", 6, 60, 30),
-    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "plait", 6, 60, 30),
-    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "cramp", 6, 60, 30),
+    # Fastest average (normal)
+    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "tarse", "avg", False, 6, 60, 25),
+    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "salet", "avg", False, 6, 60, 25),
+    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "caret", "avg", False, 6, 60, 25),
+    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "trace", "avg", False, 6, 60, 25),
+    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "slate", "avg", False, 6, 60, 25),
+    ("nyt-3209", "words-nyt-3209.txt", "avg", False, "crane", "avg", False, 6, 60, 25),
+    # Adversarial normal (strict max 5, zero 6s, fewest depth-5 leaves)
+    ("nyt-3209", "words-nyt-3209.txt", "adv", False, "rated", "minimax", True, 5, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "adv", False, "ratel", "minimax", True, 5, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "adv", False, "taler", "minimax", True, 5, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "adv", False, "alter", "minimax", True, 5, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "adv", False, "caret", "minimax", True, 5, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "adv", False, "salet", "minimax", True, 5, 60, 30),
+    # Hard mode (average, max 6)
+    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "tarse", "avg", False, 6, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "rants", "avg", False, 6, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "plait", "avg", False, 6, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "hard", True, "cramp", "avg", False, 6, 60, 30),
+    # Adversarial hard mode (strict max 6, zero 7s, fewest depth-6 leaves)
+    ("nyt-3209", "words-nyt-3209.txt", "adv-hard", True, "clamp", "minimax", True, 6, 80, 40),
+    ("nyt-3209", "words-nyt-3209.txt", "adv-hard", True, "cramp", "minimax", True, 6, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "adv-hard", True, "tramp", "minimax", True, 6, 60, 30),
+    ("nyt-3209", "words-nyt-3209.txt", "adv-hard", True, "rants", "minimax", True, 6, 60, 30),
+
     # All NYT Valid Words (14,855 answers, 14,855 guesses)
-    ("all-14855", "words-all-14855.txt", "avg", False, "salet", 6, 12, 5),
-    ("all-14855", "words-all-14855.txt", "avg", False, "slate", 6, 12, 5),
-    ("all-14855", "words-all-14855.txt", "avg", False, "tarse", 6, 12, 5),
-    ("all-14855", "words-all-14855.txt", "avg", False, "trace", 6, 12, 5),
-    ("all-14855", "words-all-14855.txt", "hard", True, "cramp", 8, 8, 3),
-    ("all-14855", "words-all-14855.txt", "hard", True, "chomp", 8, 8, 3),
+    ("all-14855", "words-all-14855.txt", "avg", False, "salet", "avg", False, 6, 12, 5),
+    ("all-14855", "words-all-14855.txt", "avg", False, "slate", "avg", False, 6, 12, 5),
+    ("all-14855", "words-all-14855.txt", "avg", False, "tarse", "avg", False, 6, 12, 5),
+    ("all-14855", "words-all-14855.txt", "avg", False, "trace", "avg", False, 6, 12, 5),
+    # Adversarial normal (strict max 7, fewest depth-7 leaves)
+    ("all-14855", "words-all-14855.txt", "adv", False, "tares", "minimax", True, 7, 10, 5),
+    ("all-14855", "words-all-14855.txt", "adv", False, "salet", "minimax", True, 7, 10, 5),
+    ("all-14855", "words-all-14855.txt", "adv", False, "lants", "minimax", True, 7, 10, 5),
+    ("all-14855", "words-all-14855.txt", "adv", False, "prate", "minimax", True, 7, 10, 5),
+    # Hard mode (average)
+    ("all-14855", "words-all-14855.txt", "hard", True, "cramp", "avg", False, 8, 8, 3),
+    ("all-14855", "words-all-14855.txt", "hard", True, "chomp", "avg", False, 8, 8, 3),
+    # Adversarial hard mode (minimax depth-minimizing)
+    ("all-14855", "words-all-14855.txt", "adv-hard", True, "chomp", "minimax", False, 10, 6, 3),
+    ("all-14855", "words-all-14855.txt", "adv-hard", True, "thump", "minimax", False, 10, 6, 3),
+
     # NYT 2026 Core (2,983 answers without -ED, 14,855 guesses)
-    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "tarse", 6, 50, 22),
-    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "salet", 6, 50, 22),
-    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "trace", 6, 50, 22),
-    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "slate", 6, 50, 22),
-    ("nyt-2983", "words-nyt-2983.txt", "hard", True, "tarse", 6, 60, 30),
-    ("nyt-2983", "words-nyt-2983.txt", "hard", True, "cramp", 6, 60, 30),
+    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "tarse", "avg", False, 6, 50, 22),
+    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "salet", "avg", False, 6, 50, 22),
+    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "slate", "avg", False, 6, 50, 22),
+    ("nyt-2983", "words-nyt-2983.txt", "avg", False, "trace", "avg", False, 6, 50, 22),
+    # Adversarial normal (strict max 5, zero 6s, fewest depth-5 leaves)
+    ("nyt-2983", "words-nyt-2983.txt", "adv", False, "rated", "minimax", True, 5, 50, 25),
+    ("nyt-2983", "words-nyt-2983.txt", "adv", False, "ratel", "minimax", True, 5, 50, 25),
+    ("nyt-2983", "words-nyt-2983.txt", "adv", False, "salet", "minimax", True, 5, 50, 25),
+    ("nyt-2983", "words-nyt-2983.txt", "adv", False, "tarse", "minimax", True, 5, 50, 25),
+    # Hard mode (average)
+    ("nyt-2983", "words-nyt-2983.txt", "hard", True, "tarse", "avg", False, 6, 60, 30),
+    ("nyt-2983", "words-nyt-2983.txt", "hard", True, "cramp", "avg", False, 6, 60, 30),
+    # Adversarial hard mode (strict max 6, zero 7s, fewest depth-6 leaves)
+    ("nyt-2983", "words-nyt-2983.txt", "adv-hard", True, "clamp", "minimax", True, 6, 50, 25),
+    ("nyt-2983", "words-nyt-2983.txt", "adv-hard", True, "scamp", "minimax", True, 6, 50, 25),
+    ("nyt-2983", "words-nyt-2983.txt", "adv-hard", True, "chomp", "minimax", True, 6, 50, 25),
+    ("nyt-2983", "words-nyt-2983.txt", "adv-hard", True, "plait", "minimax", True, 6, 50, 25),
 ]
 
 
 def run_job(job, skip_existing=False):
-    dict_id, ans_file, group, hard, word, max_depth, beam, deep_beam = job
-    mode_arg = "few5" if group == "few5" else "avg"
+    dict_id, ans_file, group, hard, word, mode_arg, strict, max_depth, beam, deep_beam = job
     filename = f"{dict_id}.{group}.{word}.json"
     out_path = TREES / filename
     if skip_existing and out_path.exists():
@@ -69,7 +96,7 @@ def run_job(job, skip_existing=False):
             "avg": round(meta["total"] / meta["words"], 5),
             "maxDepth": meta["maxDepth"],
             "counts": meta["counts"],
-            "log": f"REUSED {filename}: avg={meta['total']/meta['words']:.4f}, max={meta['maxDepth']}",
+            "log": f"REUSED {filename}: avg={meta['total']/meta['words']:.4f}, max={meta['maxDepth']}, worst={meta['counts'][-1]}",
         }
     cmd = [
         str(SOLVER),
@@ -85,6 +112,8 @@ def run_job(job, skip_existing=False):
     ]
     if hard:
         cmd.append("--hard")
+    if strict:
+        cmd.append("--strict")
     proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
     meta = json.loads(out_path.read_text())
     return {
