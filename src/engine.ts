@@ -126,7 +126,7 @@ export function updateBayesBelief(
   observedPattern: string,
 ): BayesBelief {
   if (candidates.length <= 1 || observedPattern === ALL_GREEN) return belief;
-  const obsInt = patternToInt(observedPattern);
+  const obsInt = intFromPattern(observedPattern);
   const counts = new Int32Array(PATTERNS);
   let nonWinCount = 0;
   let sumLinear = 0;
