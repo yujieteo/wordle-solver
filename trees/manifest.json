@@ -248,6 +248,46 @@
       ]
     },
     {
+      "file": "nyt-3209.luck.greedy.layer.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "layer",
+      "words": 3209,
+      "total": 11866,
+      "avg": 3.69773,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        62,
+        1072,
+        1848,
+        223,
+        3
+      ],
+      "label": "Greedy (4-guess)"
+    },
+    {
+      "file": "nyt-3209.luck.greedy.sayer.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "sayer",
+      "words": 3209,
+      "total": 11814,
+      "avg": 3.68152,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        50,
+        1157,
+        1770,
+        229,
+        3
+      ],
+      "label": "Greedy (4-guess)"
+    },
+    {
       "file": "nyt-3209.luck.weighted.taler.json",
       "dict": "nyt-3209",
       "group": "luck",
@@ -476,6 +516,52 @@
         389,
         26
       ]
+    },
+    {
+      "file": "nyt-3209.luck-hard.greedy.layer.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "layer",
+      "words": 3209,
+      "total": 12489,
+      "avg": 3.89187,
+      "maxDepth": 9,
+      "counts": [
+        1,
+        95,
+        974,
+        1524,
+        461,
+        112,
+        34,
+        7,
+        1
+      ],
+      "label": "Greedy (4-guess)"
+    },
+    {
+      "file": "nyt-3209.luck-hard.greedy.sayer.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "sayer",
+      "words": 3209,
+      "total": 12524,
+      "avg": 3.90277,
+      "maxDepth": 9,
+      "counts": [
+        0,
+        83,
+        981,
+        1507,
+        483,
+        119,
+        31,
+        4,
+        1
+      ],
+      "label": "Greedy (4-guess)"
     },
     {
       "file": "nyt-3209.luck-hard.weighted.taler.json",
@@ -727,6 +813,28 @@
       ]
     },
     {
+      "file": "all-14855.luck.greedy.aloes.json",
+      "dict": "all-14855",
+      "group": "luck",
+      "hard": false,
+      "word": "aloes",
+      "words": 14855,
+      "total": 62766,
+      "avg": 4.22524,
+      "maxDepth": 8,
+      "counts": [
+        1,
+        54,
+        2062,
+        7846,
+        4298,
+        564,
+        27,
+        3
+      ],
+      "label": "Greedy (5-guess)"
+    },
+    {
       "file": "all-14855.luck.weighted.tares.json",
       "dict": "all-14855",
       "group": "luck",
@@ -888,6 +996,35 @@
         35,
         19
       ]
+    },
+    {
+      "file": "all-14855.luck-hard.greedy.chomp.json",
+      "dict": "all-14855",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "chomp",
+      "words": 14855,
+      "total": 68781,
+      "avg": 4.63016,
+      "maxDepth": 15,
+      "counts": [
+        1,
+        116,
+        1769,
+        5840,
+        4616,
+        1558,
+        546,
+        211,
+        105,
+        51,
+        25,
+        11,
+        4,
+        1,
+        1
+      ],
+      "label": "Greedy (5-guess)"
     },
     {
       "file": "all-14855.luck-hard.top3.tares.json",
@@ -1097,6 +1234,45 @@
       ]
     },
     {
+      "file": "nyt-2983.luck.greedy.sayer.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "sayer",
+      "words": 2983,
+      "total": 10842,
+      "avg": 3.6346,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        52,
+        1134,
+        1649,
+        148
+      ],
+      "label": "Greedy (4-guess)"
+    },
+    {
+      "file": "nyt-2983.luck.greedy.layer.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "layer",
+      "words": 2983,
+      "total": 10907,
+      "avg": 3.65639,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        61,
+        1051,
+        1720,
+        149,
+        1
+      ],
+      "label": "Greedy (4-guess)"
+    },
+    {
       "file": "nyt-2983.luck.weighted.taler.json",
       "dict": "nyt-2983",
       "group": "luck",
@@ -1288,6 +1464,52 @@
         319,
         6
       ]
+    },
+    {
+      "file": "nyt-2983.luck-hard.greedy.sayer.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "sayer",
+      "words": 2983,
+      "total": 11371,
+      "avg": 3.81193,
+      "maxDepth": 9,
+      "counts": [
+        0,
+        86,
+        968,
+        1466,
+        374,
+        67,
+        18,
+        3,
+        1
+      ],
+      "label": "Greedy (4-guess)"
+    },
+    {
+      "file": "nyt-2983.luck-hard.greedy.layer.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "layer",
+      "words": 2983,
+      "total": 11426,
+      "avg": 3.83037,
+      "maxDepth": 9,
+      "counts": [
+        1,
+        94,
+        944,
+        1446,
+        399,
+        73,
+        21,
+        4,
+        1
+      ],
+      "label": "Greedy (4-guess)"
     },
     {
       "file": "nyt-2983.luck-hard.weighted.taler.json",

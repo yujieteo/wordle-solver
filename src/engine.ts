@@ -1,7 +1,7 @@
 export type CompactTree = string | [string, Record<string, CompactTree>];
 
 export type TreeGroup = "avg" | "adv" | "luck" | "hard" | "adv-hard" | "luck-hard";
-export type LiveStrategy = "avg" | "minimax" | "weighted" | "top3" | "uniform" | "p3";
+export type LiveStrategy = "avg" | "minimax" | "greedy" | "weighted" | "top3" | "uniform" | "p3";
 
 export interface TreeMeta {
   file: string;
@@ -437,7 +437,7 @@ export function rankLiveGuesses(
   }
 
   results.sort((a, b) => {
-    if (strategy === "minimax") {
+    if (strategy === "minimax" || strategy === "greedy") {
       if (a.maxBucket !== b.maxBucket) return a.maxBucket - b.maxBucket;
       if (a.maxBucketTies !== b.maxBucketTies) return a.maxBucketTies - b.maxBucketTies;
       if (Math.abs(a.expectedRemaining - b.expectedRemaining) > 1e-9) {
