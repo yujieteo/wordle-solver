@@ -1,7 +1,19 @@
 export type CompactTree = string | [string, Record<string, CompactTree>];
 
 export type TreeGroup = "avg" | "adv" | "luck" | "hard" | "adv-hard" | "luck-hard";
-export type LiveStrategy = "avg" | "minimax" | "greedy" | "weighted" | "top3" | "uniform" | "p3";
+export type LiveStrategy = "bayes" | "avg" | "minimax" | "greedy" | "weighted" | "top3" | "uniform" | "p3";
+export type AdversaryHypothesis = "uniform" | "linear" | "weighted" | "top3" | "greedy";
+
+export interface BayesBelief {
+  logL: Record<AdversaryHypothesis, number>;
+  turns: number;
+  games: number;
+}
+
+export interface LiveRankOptions {
+  bayesWeights?: Record<AdversaryHypothesis, number>;
+  remainingGuesses?: number;
+}
 
 export interface TreeMeta {
   file: string;
@@ -14,6 +26,7 @@ export interface TreeMeta {
   total: number;
   avg: number;
   stochExp?: number;
+  p4?: number;
   maxDepth: number;
   counts: number[];
 }
@@ -60,6 +73,114 @@ export interface LiveSuggestion {
 export const ALL_GREEN = "22222";
 export const ALL_GREEN_INT = 242;
 const PATTERNS = 243;
+
+export const ADVERSARY_HYPOTHESES: readonly AdversaryHypothesis[] = [
+  "uniform",
+  "linear",
+  "weighted",
+  "top3",
+  "greedy",
+];
+
+export function createBayesBelief(): BayesBelief {
+  return {
+    logL: { uniform: 0, linear: 0, weighted: 0, top3: 0, greedy: 0 },
+    turns: 0,
+    games: 0,
+  };
+}
+
+export function bayesPosterior(belief: BayesBelief): Record<AdversaryHypothesis, number> {
+  let maxLL = -Infinity;
+  for (const h of ADVERSARY_HYPOTHESES) {
+    if (belief.logL[h] > maxLL) maxLL = belief.logL[h];
+  }
+  const exps: Record<AdversaryHypothesis, number> = {
+    uniform: 0,
+    linear: 0,
+    weighted: 0,
+    top3: 0,
+    greedy: 0,
+  };
+  let z = 0;
+  for (const h of ADVERSARY_HYPOTHESES) {
+    const e = Math.exp(belief.logL[h] - maxLL);
+    exps[h] = e;
+    z += e;
+  }
+  if (z <= 0) {
+    return { uniform: 0.2, linear: 0.2, weighted: 0.2, top3: 0.2, greedy: 0.2 };
+  }
+  for (const h of ADVERSARY_HYPOTHESES) exps[h] /= z;
+  return exps;
+}
+
+/**
+ * Pure Bayesian likelihood update from one observed non-winning turn (candidates, guess -> pattern).
+ * Uses mild floor smoothing (1e-6) so an outlier or minor dictionary mismatch never yields NaN.
+ */
+export function updateBayesBelief(
+  belief: BayesBelief,
+  candidates: readonly string[],
+  guess: string,
+  observedPattern: string,
+): BayesBelief {
+  if (candidates.length <= 1 || observedPattern === ALL_GREEN) return belief;
+  const obsInt = patternToInt(observedPattern);
+  const counts = new Int32Array(PATTERNS);
+  let nonWinCount = 0;
+  let sumLinear = 0;
+  let sumSq = 0;
+  let maxB = 0;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const p = computeScoreInt(candidates[i]!, guess);
+    if (p === ALL_GREEN_INT) continue;
+    const c = (counts[p] ?? 0) + 1;
+    counts[p] = c;
+    if (c === 1) nonWinCount++;
+    sumLinear++;
+    if (c > maxB) maxB = c;
+  }
+  const obsCount = counts[obsInt] ?? 0;
+  if (nonWinCount <= 1 || obsCount === 0) return belief;
+
+  let maxTies = 0;
+  const sizes: number[] = [];
+  for (let p = 0; p < PATTERNS; p++) {
+    const c = counts[p] ?? 0;
+    if (c === 0) continue;
+    sumSq += c * c;
+    if (c === maxB) maxTies++;
+    sizes.push(c);
+  }
+  sizes.sort((a, b) => b - a);
+  const topK = Math.min(3, sizes.length);
+  const thirdThreshold = sizes[topK - 1] ?? 1;
+  let topCount = 0;
+  for (let i = 0; i < sizes.length; i++) {
+    if (sizes[i]! >= thirdThreshold) topCount++;
+  }
+
+  const eps = 1e-6;
+  const pUniform = 1 / nonWinCount;
+  const pLinear = obsCount / sumLinear;
+  const pWeighted = (obsCount * obsCount) / sumSq;
+  const pTop3 = obsCount >= thirdThreshold ? 1 / topCount : eps;
+  const pGreedy = obsCount === maxB ? 1 / maxTies : eps;
+
+  return {
+    logL: {
+      uniform: belief.logL.uniform + Math.log(Math.max(eps, pUniform)),
+      linear: belief.logL.linear + Math.log(Math.max(eps, pLinear)),
+      weighted: belief.logL.weighted + Math.log(Math.max(eps, pWeighted)),
+      top3: belief.logL.top3 + Math.log(Math.max(eps, pTop3)),
+      greedy: belief.logL.greedy + Math.log(Math.max(eps, pGreedy)),
+    },
+    turns: belief.turns + 1,
+    games: belief.games,
+  };
+}
 
 const scratchRes = new Uint8Array(5);
 const scratchRem = new Uint8Array(26);
@@ -273,6 +394,7 @@ export function rankLiveGuesses(
   allowedGuesses: readonly string[],
   limit = 6,
   strategy: LiveStrategy = "avg",
+  options?: LiveRankOptions,
 ): LiveSuggestion[] {
   const n = candidates.length;
   if (n === 0) return [];
@@ -353,9 +475,35 @@ export function rankLiveGuesses(
       const topHigh = scored.slice(0, 150).map((x) => x.w);
       const topRare = scored.slice(-300).map((x) => x.w);
       pool = [...new Set([...topRare, ...topHigh])];
+    } else if (strategy === "bayes") {
+      const topHigh = scored.slice(0, 260).map((x) => x.w);
+      const topRare = scored.slice(-140).map((x) => x.w);
+      const anchors = ["layer", "shunt", "clamp", "jambu", "taler", "rated", "ratel", "alter", "tarse", "salet", "wizzo"];
+      const allowSet = new Set(allowedGuesses);
+      pool = [...new Set([...anchors.filter((w) => allowSet.has(w)), ...topHigh, ...topRare])];
     } else {
       pool = scored.slice(0, 400).map((x) => x.w);
     }
+  }
+
+  const bayesW = options?.bayesWeights ?? {
+    uniform: 0.2,
+    linear: 0.2,
+    weighted: 0.2,
+    top3: 0.2,
+    greedy: 0.2,
+  };
+  const remBudget = options?.remainingGuesses ?? 4;
+
+  function bucketWinProb(c: number, rem: number): number {
+    if (c <= 1) return 1;
+    if (rem <= 2) return 0; // exact r=2: only singletons win on the final guess!
+    if (c === 2) return 1;
+    if (rem === 3) {
+      if (c <= 10) return 0.985 - 0.004 * (c - 2);
+      return Math.max(0.05, 1 - 0.013 * (c - 6));
+    }
+    return Math.max(0.1, 1 - 0.0014 * c);
   }
 
   const results: (LiveSuggestion & {
@@ -364,6 +512,7 @@ export function rankLiveGuesses(
     top3Exp: number;
     uniformExp: number;
     singletons: number;
+    bayesP4: number;
   })[] = [];
   for (let i = 0; i < pool.length; i++) {
     const g = pool[i]!;
@@ -429,6 +578,43 @@ export function rankLiveGuesses(
       (t3 > 0 ? estimateRemaining(t3) : 0);
     const top3Exp = 1 + (topK > 0 ? topSum / topK : 0);
 
+    let bayesP4 = 0;
+    if (strategy === "bayes" && nonWinCount > 0) {
+      let uWin = 0;
+      let lWin = 0;
+      let lDen = 0;
+      let wWin = 0;
+      let gWin = 0;
+      for (let p = 0; p < PATTERNS; p++) {
+        if (p === ALL_GREEN_INT) continue;
+        const c = counts[p] ?? 0;
+        if (c === 0) continue;
+        const v = bucketWinProb(c, remBudget);
+        uWin += v;
+        lDen += c;
+        lWin += c * v;
+        wWin += c * c * v;
+        if (c === maxBucket) gWin += v;
+      }
+      const pU = uWin / nonWinCount;
+      const pL = lDen > 0 ? lWin / lDen : 1;
+      const pW = wDenom > 0 ? wWin / wDenom : 1;
+      const pT =
+        topK > 0
+          ? ((t1 > 0 ? bucketWinProb(t1, remBudget) : 0) +
+              (t2 > 0 ? bucketWinProb(t2, remBudget) : 0) +
+              (t3 > 0 ? bucketWinProb(t3, remBudget) : 0)) /
+            topK
+          : 1;
+      const pG = maxBucketTies > 0 ? gWin / maxBucketTies : 1;
+      bayesP4 =
+        bayesW.uniform * pU +
+        bayesW.linear * pL +
+        bayesW.weighted * pW +
+        bayesW.top3 * pT +
+        bayesW.greedy * pG;
+    }
+
     results.push({
       guess: g,
       entropy,
@@ -441,10 +627,16 @@ export function rankLiveGuesses(
       top3Exp,
       uniformExp,
       singletons,
+      bayesP4,
     });
   }
 
   results.sort((a, b) => {
+    if (strategy === "bayes") {
+      if (Math.abs(a.bayesP4 - b.bayesP4) > 1e-9) return b.bayesP4 - a.bayesP4;
+      if (a.maxBucket !== b.maxBucket) return a.maxBucket - b.maxBucket;
+      return b.entropy - a.entropy;
+    }
     if (strategy === "minimax" || strategy === "greedy") {
       if (a.maxBucket !== b.maxBucket) return a.maxBucket - b.maxBucket;
       if (a.maxBucketTies !== b.maxBucketTies) return a.maxBucketTies - b.maxBucketTies;
@@ -493,6 +685,7 @@ export function rankLiveGuesses(
         top3Exp: _t3,
         uniformExp: _ue,
         singletons: _s,
+        bayesP4: _bp4,
         ...rest
       }) => rest,
     );

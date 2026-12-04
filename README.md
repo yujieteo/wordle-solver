@@ -19,9 +19,9 @@ Live page: [https://teoyujie.org/wordle-solver/](https://teoyujie.org/wordle-sol
 | NYT 2026 core | `data/words-nyt-2983.txt` | 2,983 | 14,855 | NYT WordleBot filtered pool (without `-ED`) |
 | All NYT valid words | `data/words-all-14855.txt` | 14,855 | 14,855 | Every five-letter word NYT Wordle accepts (superset of CSW21) |
 
-## Verified tree benchmarks (94 trees)
+## Verified tree benchmarks (97 trees)
 
-All 94 trees in `trees/` are independently verified word-by-word by `solver/verify.py`, including exact NYT Hard Mode legality.
+All 97 trees in `trees/` are independently verified word-by-word by `solver/verify.py`, including exact NYT Hard Mode legality. All 10 exact Bellman `P(win ≤ 4)` trees (`bellman_p4.cpp`) are additionally verified to 6 decimal places by the standalone auditor `solver/audit_p4.py`. Opponent identification and KL-optimal probe design live in `solver/design_probes.cpp` and `solver/identify.py`.
 
 ### NYT 2026 expanded (3,209 answers, 14,855 guesses)
 

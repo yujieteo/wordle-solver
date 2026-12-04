@@ -288,45 +288,46 @@
       "label": "Greedy (4-guess)"
     },
     {
-      "file": "nyt-3209.luck.weighted.taler.json",
-      "dict": "nyt-3209",
-      "group": "luck",
-      "hard": false,
-      "word": "taler",
-      "words": 3209,
-      "total": 11614,
-      "avg": 3.6192,
-      "maxDepth": 5,
-      "counts": [
-        0,
-        62,
-        1222,
-        1801,
-        124
-      ],
-      "label": "Size-weighted",
-      "stochExp": 4.2
-    },
-    {
       "file": "nyt-3209.luck.weighted.layer.json",
       "dict": "nyt-3209",
       "group": "luck",
       "hard": false,
       "word": "layer",
       "words": 3209,
-      "total": 11856,
-      "avg": 3.69461,
+      "total": 11915,
+      "avg": 3.71299,
       "maxDepth": 6,
       "counts": [
         1,
         64,
-        1033,
-        1928,
-        182,
-        1
+        957,
+        2029,
+        149,
+        9
       ],
       "label": "Size-weighted",
-      "stochExp": 4.1953
+      "p4": 0.795652
+    },
+    {
+      "file": "nyt-3209.luck.weighted.taler.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "taler",
+      "words": 3209,
+      "total": 11727,
+      "avg": 3.65441,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        62,
+        1113,
+        1910,
+        120,
+        4
+      ],
+      "label": "Size-weighted",
+      "p4": 0.769841
     },
     {
       "file": "nyt-3209.luck.weighted.rated.json",
@@ -367,6 +368,29 @@
         5
       ],
       "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-3209.luck.uniform.clamp.json",
+      "dict": "nyt-3209",
+      "group": "luck",
+      "hard": false,
+      "word": "clamp",
+      "words": 3209,
+      "total": 12240,
+      "avg": 3.81427,
+      "maxDepth": 8,
+      "counts": [
+        1,
+        58,
+        1043,
+        1664,
+        339,
+        87,
+        15,
+        2
+      ],
+      "label": "Uniform pattern",
+      "p4": 0.999563
     },
     {
       "file": "nyt-3209.luck.uniform.jambu.json",
@@ -656,6 +680,54 @@
       "label": "Greedy (4-guess)"
     },
     {
+      "file": "nyt-3209.luck-hard.weighted.taler.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "taler",
+      "words": 3209,
+      "total": 12307,
+      "avg": 3.83515,
+      "maxDepth": 9,
+      "counts": [
+        0,
+        86,
+        912,
+        1804,
+        299,
+        76,
+        25,
+        6,
+        1
+      ],
+      "label": "Size-weighted",
+      "p4": 0.586931
+    },
+    {
+      "file": "nyt-3209.luck-hard.weighted.alter.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "alter",
+      "words": 3209,
+      "total": 12339,
+      "avg": 3.84512,
+      "maxDepth": 9,
+      "counts": [
+        1,
+        75,
+        904,
+        1829,
+        287,
+        77,
+        27,
+        7,
+        2
+      ],
+      "label": "Size-weighted",
+      "p4": 0.589085
+    },
+    {
       "file": "nyt-3209.luck-hard.weighted.ratel.json",
       "dict": "nyt-3209",
       "group": "luck-hard",
@@ -676,28 +748,6 @@
       ],
       "label": "Size-weighted",
       "stochExp": 4.4878
-    },
-    {
-      "file": "nyt-3209.luck-hard.weighted.taler.json",
-      "dict": "nyt-3209",
-      "group": "luck-hard",
-      "hard": true,
-      "word": "taler",
-      "words": 3209,
-      "total": 12122,
-      "avg": 3.7775,
-      "maxDepth": 7,
-      "counts": [
-        0,
-        88,
-        1021,
-        1686,
-        352,
-        55,
-        7
-      ],
-      "label": "Size-weighted",
-      "stochExp": 4.4884
     },
     {
       "file": "nyt-3209.luck-hard.top3.taler.json",
@@ -723,6 +773,30 @@
         1
       ],
       "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-3209.luck-hard.uniform.clamp.json",
+      "dict": "nyt-3209",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "clamp",
+      "words": 3209,
+      "total": 12977,
+      "avg": 4.04394,
+      "maxDepth": 9,
+      "counts": [
+        1,
+        75,
+        832,
+        1508,
+        553,
+        173,
+        47,
+        14,
+        6
+      ],
+      "label": "Uniform pattern",
+      "p4": 0.996957
     },
     {
       "file": "nyt-3209.luck-hard.uniform.jambu.json",
@@ -773,30 +847,6 @@
       ],
       "label": "Uniform pattern",
       "stochExp": 2.7327
-    },
-    {
-      "file": "nyt-3209.luck-hard.uniform.clamp.json",
-      "dict": "nyt-3209",
-      "group": "luck-hard",
-      "hard": true,
-      "word": "clamp",
-      "words": 3209,
-      "total": 13537,
-      "avg": 4.21845,
-      "maxDepth": 9,
-      "counts": [
-        1,
-        68,
-        709,
-        1271,
-        867,
-        222,
-        50,
-        17,
-        4
-      ],
-      "label": "Uniform pattern",
-      "stochExp": 2.8869
     },
     {
       "file": "nyt-3209.luck-hard.p3.tarse.json",
@@ -1549,6 +1599,27 @@
       "label": "Greedy (4-guess)"
     },
     {
+      "file": "nyt-2983.luck.weighted.layer.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "layer",
+      "words": 2983,
+      "total": 10965,
+      "avg": 3.67583,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        63,
+        948,
+        1864,
+        104,
+        3
+      ],
+      "label": "Size-weighted",
+      "p4": 0.83934
+    },
+    {
       "file": "nyt-2983.luck.weighted.taler.json",
       "dict": "nyt-2983",
       "group": "luck",
@@ -1569,26 +1640,6 @@
       "stochExp": 4.1621
     },
     {
-      "file": "nyt-2983.luck.weighted.layer.json",
-      "dict": "nyt-2983",
-      "group": "luck",
-      "hard": false,
-      "word": "layer",
-      "words": 2983,
-      "total": 10901,
-      "avg": 3.65437,
-      "maxDepth": 5,
-      "counts": [
-        1,
-        63,
-        1020,
-        1781,
-        118
-      ],
-      "label": "Size-weighted",
-      "stochExp": 4.1481
-    },
-    {
       "file": "nyt-2983.luck.top3.taler.json",
       "dict": "nyt-2983",
       "group": "luck",
@@ -1607,6 +1658,28 @@
         2
       ],
       "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-2983.luck.uniform.clamp.json",
+      "dict": "nyt-2983",
+      "group": "luck",
+      "hard": false,
+      "word": "clamp",
+      "words": 2983,
+      "total": 11198,
+      "avg": 3.75394,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        58,
+        1025,
+        1577,
+        251,
+        54,
+        17
+      ],
+      "label": "Uniform pattern",
+      "p4": 0.999641
     },
     {
       "file": "nyt-2983.luck.uniform.buded.json",
@@ -1857,6 +1930,30 @@
       "label": "Greedy (4-guess)"
     },
     {
+      "file": "nyt-2983.luck-hard.weighted.taler.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "taler",
+      "words": 2983,
+      "total": 11281,
+      "avg": 3.78176,
+      "maxDepth": 9,
+      "counts": [
+        0,
+        84,
+        888,
+        1700,
+        243,
+        48,
+        15,
+        4,
+        1
+      ],
+      "label": "Size-weighted",
+      "p4": 0.629305
+    },
+    {
       "file": "nyt-2983.luck-hard.weighted.ratel.json",
       "dict": "nyt-2983",
       "group": "luck-hard",
@@ -1877,28 +1974,6 @@
       ],
       "label": "Size-weighted",
       "stochExp": 4.4031
-    },
-    {
-      "file": "nyt-2983.luck-hard.weighted.taler.json",
-      "dict": "nyt-2983",
-      "group": "luck-hard",
-      "hard": true,
-      "word": "taler",
-      "words": 2983,
-      "total": 11095,
-      "avg": 3.71941,
-      "maxDepth": 7,
-      "counts": [
-        0,
-        89,
-        1006,
-        1580,
-        273,
-        31,
-        4
-      ],
-      "label": "Size-weighted",
-      "stochExp": 4.4108
     },
     {
       "file": "nyt-2983.luck-hard.top3.taler.json",
@@ -1924,6 +1999,30 @@
         1
       ],
       "label": "Top-3 random"
+    },
+    {
+      "file": "nyt-2983.luck-hard.uniform.clamp.json",
+      "dict": "nyt-2983",
+      "group": "luck-hard",
+      "hard": true,
+      "word": "clamp",
+      "words": 2983,
+      "total": 11812,
+      "avg": 3.95977,
+      "maxDepth": 9,
+      "counts": [
+        1,
+        75,
+        824,
+        1426,
+        502,
+        124,
+        20,
+        8,
+        3
+      ],
+      "label": "Uniform pattern",
+      "p4": 0.997469
     },
     {
       "file": "nyt-2983.luck-hard.uniform.jambu.json",
@@ -1973,31 +2072,6 @@
       ],
       "label": "Uniform pattern",
       "stochExp": 2.743
-    },
-    {
-      "file": "nyt-2983.luck-hard.uniform.clamp.json",
-      "dict": "nyt-2983",
-      "group": "luck-hard",
-      "hard": true,
-      "word": "clamp",
-      "words": 2983,
-      "total": 12405,
-      "avg": 4.15857,
-      "maxDepth": 10,
-      "counts": [
-        1,
-        69,
-        703,
-        1202,
-        762,
-        196,
-        41,
-        6,
-        2,
-        1
-      ],
-      "label": "Uniform pattern",
-      "stochExp": 2.8731
     },
     {
       "file": "nyt-2983.luck-hard.p3.tarse.json",
