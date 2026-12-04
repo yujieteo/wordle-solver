@@ -214,6 +214,52 @@ struct Solver {
       }
       if (max_b == n) continue;
 
+      if (stoch_model == StochModel::UniformPat) {
+        int nw = 0;
+        double est = 0.0;
+        for (int a : S) {
+          uint8_t p = row[a];
+          if (p == ALL_GREEN) continue;
+          int c = counts[p];
+          if (c > 0) {
+            nw++;
+            if (c == 1) est += 1.0;
+            else if (c == 2) est += 2.0;
+            else est += 2.15 + 0.06 * std::log2(static_cast<double>(c));
+            counts[p] = -c;
+          }
+        }
+        if (nw == 0) continue;
+        // Negate expected remaining guesses so higher score = better; tiny tie-break on more patterns
+        double s = -(est / static_cast<double>(nw)) + 1e-5 * std::log2(static_cast<double>(nw + 1));
+        cands.push_back({0, s, g});
+        continue;
+      }
+
+      if (stoch_model == StochModel::Weighted) {
+        double ent = 0.0, wsum = 0.0, num = 0.0;
+        for (int a : S) {
+          uint8_t p = row[a];
+          int c = counts[p];
+          if (c > 0) {
+            double pr = c * inv_n;
+            ent -= pr * std::log2(pr);
+            if (p != ALL_GREEN) {
+              double w = static_cast<double>(c) * static_cast<double>(c);
+              wsum += w;
+              double rem = (c == 1) ? 1.0 : (c == 2 ? 2.0 : 1.0 + 0.36 * std::log2(static_cast<double>(c)));
+              num += w * rem;
+            }
+            counts[p] = -c;
+          }
+        }
+        double bonus = in_S[g] ? (1.0 * inv_n) : 0.0;
+        // Blend entropy (for deep-tree balance) with 1-step |B|^2 cost (for crushing largest buckets)
+        double b2_pen = (wsum > 0.0) ? (0.8 * (num / wsum)) : 0.0;
+        cands.push_back({0, ent + bonus - b2_pen, g});
+        continue;
+      }
+
       double ent = 0.0;
       for (int a : S) {
         uint8_t p = row[a];
@@ -1030,8 +1076,11 @@ int main(int argc, char** argv) {
          << "\"hard\":" << (hard ? "true" : "false") << ","
          << "\"words\":" << solver.A << ","
          << "\"total\":" << total_guesses << ","
-         << "\"avg\":" << std::fixed << std::setprecision(5) << avg << ","
-         << "\"maxDepth\":" << max_d << ","
+         << "\"avg\":" << std::fixed << std::setprecision(5) << avg << ",";
+    if (solver.stoch_model != StochModel::None) {
+      fout << "\"stochExp\":" << std::fixed << std::setprecision(5) << stoch_exp << ",";
+    }
+    fout << "\"maxDepth\":" << max_d << ","
          << "\"counts\":[";
     for (size_t k = 0; k < counts.size(); ++k) {
       if (k) fout << ",";

@@ -13,6 +13,7 @@ export interface TreeMeta {
   words: number;
   total: number;
   avg: number;
+  stochExp?: number;
   maxDepth: number;
   counts: number[];
 }
@@ -347,7 +348,14 @@ export function rankLiveGuesses(
       scored[i] = { w, s };
     }
     scored.sort((a, b) => b.s - a.s);
-    pool = scored.slice(0, 400).map((x) => x.w);
+    if (strategy === "uniform") {
+      // Uniform-pattern adversaries reward rare-letter words with high singleton fractions (e.g. JAMBU, ZANJA, WIZZO).
+      const topHigh = scored.slice(0, 150).map((x) => x.w);
+      const topRare = scored.slice(-300).map((x) => x.w);
+      pool = [...new Set([...topRare, ...topHigh])];
+    } else {
+      pool = scored.slice(0, 400).map((x) => x.w);
+    }
   }
 
   const results: (LiveSuggestion & {
@@ -396,7 +404,7 @@ export function rankLiveGuesses(
         const w2 = c * c;
         wDenom += w2;
         wNumer += w2 * est;
-        unifSum += est;
+        unifSum += c === 1 ? 1 : c === 2 ? 2 : 2.15 + 0.06 * Math.log2(c);
         nonWinCount++;
         if (c === 1) singletons++;
         if (c === maxBucket) maxBucketTies++;

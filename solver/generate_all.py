@@ -35,9 +35,13 @@ JOBS = [
     # Adversarial luck (normal · randomised adversaries)
     ("nyt-3209", "words-nyt-3209.txt", "luck", "greedy", "Greedy (4-guess)", False, "layer", "luck-greedy", False, 6, 250, 25),
     ("nyt-3209", "words-nyt-3209.txt", "luck", "greedy", "Greedy (4-guess)", False, "sayer", "luck-greedy", False, 6, 250, 25),
-    ("nyt-3209", "words-nyt-3209.txt", "luck", "weighted", "Size-weighted", False, "taler", "luck-weighted", False, 5, 25, 12),
+    ("nyt-3209", "words-nyt-3209.txt", "luck", "weighted", "Size-weighted", False, "taler", "luck-weighted", False, 6, 40, 18),
+    ("nyt-3209", "words-nyt-3209.txt", "luck", "weighted", "Size-weighted", False, "layer", "luck-weighted", False, 6, 40, 18),
+    ("nyt-3209", "words-nyt-3209.txt", "luck", "weighted", "Size-weighted", False, "rated", "luck-weighted", False, 6, 40, 18),
     ("nyt-3209", "words-nyt-3209.txt", "luck", "top3", "Top-3 random", False, "taler", "luck-top3", False, 6, 35, 18),
-    ("nyt-3209", "words-nyt-3209.txt", "luck", "uniform", "Uniform pattern", False, "salet", "luck-uniform", False, 6, 30, 15),
+    ("nyt-3209", "words-nyt-3209.txt", "luck", "uniform", "Uniform pattern", False, "jambu", "luck-uniform", False, 9, 30, 12),
+    ("nyt-3209", "words-nyt-3209.txt", "luck", "uniform", "Uniform pattern", False, "zanja", "luck-uniform", False, 9, 30, 12),
+    ("nyt-3209", "words-nyt-3209.txt", "luck", "uniform", "Uniform pattern", False, "salet", "luck-uniform", False, 8, 25, 10),
     ("nyt-3209", "words-nyt-3209.txt", "luck", "p3", "Max ≤3 wins", False, "trace", "luck-p3", True, 5, 50, 25),
     # Hard mode (average, max 6)
     ("nyt-3209", "words-nyt-3209.txt", "hard", "", "", True, "tarse", "avg", False, 6, 60, 30),
@@ -52,9 +56,12 @@ JOBS = [
     # Adversarial luck (hard · randomised adversaries)
     ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "greedy", "Greedy (4-guess)", True, "layer", "luck-greedy", False, 9, 250, 25),
     ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "greedy", "Greedy (4-guess)", True, "sayer", "luck-greedy", False, 9, 250, 25),
-    ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "weighted", "Size-weighted", True, "taler", "luck-weighted", False, 7, 25, 12),
+    ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "weighted", "Size-weighted", True, "ratel", "luck-weighted", False, 8, 40, 18),
+    ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "weighted", "Size-weighted", True, "taler", "luck-weighted", False, 8, 40, 18),
     ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "top3", "Top-3 random", True, "taler", "luck-top3", False, 8, 35, 18),
-    ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "uniform", "Uniform pattern", True, "clamp", "luck-uniform", False, 8, 30, 15),
+    ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "uniform", "Uniform pattern", True, "jambu", "luck-uniform", False, 11, 30, 12),
+    ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "uniform", "Uniform pattern", True, "zanja", "luck-uniform", False, 11, 30, 12),
+    ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "uniform", "Uniform pattern", True, "clamp", "luck-uniform", False, 10, 25, 10),
     ("nyt-3209", "words-nyt-3209.txt", "luck-hard", "p3", "Max ≤3 wins", True, "tarse", "luck-p3", True, 6, 50, 25),
 
     # ============================================================
@@ -70,16 +77,20 @@ JOBS = [
     ("all-14855", "words-all-14855.txt", "adv", "", "", False, "prate", "minimax", True, 7, 10, 5),
     # Adversarial luck (normal · 14,855)
     ("all-14855", "words-all-14855.txt", "luck", "greedy", "Greedy (5-guess)", False, "aloes", "luck-greedy", False, 8, 40, 12),
-    ("all-14855", "words-all-14855.txt", "luck", "weighted", "Size-weighted", False, "tares", "luck-weighted", False, 7, 8, 4),
+    ("all-14855", "words-all-14855.txt", "luck", "weighted", "Size-weighted", False, "lares", "luck-weighted", False, 8, 8, 4),
+    ("all-14855", "words-all-14855.txt", "luck", "weighted", "Size-weighted", False, "tares", "luck-weighted", False, 8, 8, 4),
     ("all-14855", "words-all-14855.txt", "luck", "top3", "Top-3 random", False, "tares", "luck-top3", False, 8, 12, 6),
-    ("all-14855", "words-all-14855.txt", "luck", "uniform", "Uniform pattern", False, "salet", "luck-uniform", False, 8, 10, 5),
+    ("all-14855", "words-all-14855.txt", "luck", "uniform", "Uniform pattern", False, "wizzo", "luck-uniform", False, 12, 4, 2),
+    ("all-14855", "words-all-14855.txt", "luck", "uniform", "Uniform pattern", False, "salet", "luck-uniform", False, 9, 6, 3),
     ("all-14855", "words-all-14855.txt", "hard", "", "", True, "cramp", "avg", False, 8, 8, 3),
     ("all-14855", "words-all-14855.txt", "hard", "", "", True, "chomp", "avg", False, 8, 8, 3),
     ("all-14855", "words-all-14855.txt", "adv-hard", "", "", True, "thump", "minimax", True, 11, 16, 12),
     ("all-14855", "words-all-14855.txt", "adv-hard", "", "", True, "chomp", "minimax", True, 11, 16, 12),
     # Adversarial luck (hard · 14,855)
     ("all-14855", "words-all-14855.txt", "luck-hard", "greedy", "Greedy (5-guess)", True, "chomp", "luck-greedy", False, 14, 6, 2),
+    ("all-14855", "words-all-14855.txt", "luck-hard", "weighted", "Size-weighted", True, "chomp", "luck-weighted", False, 14, 6, 3),
     ("all-14855", "words-all-14855.txt", "luck-hard", "top3", "Top-3 random", True, "tares", "luck-top3", False, 12, 6, 3),
+    ("all-14855", "words-all-14855.txt", "luck-hard", "uniform", "Uniform pattern", True, "wizzo", "luck-uniform", False, 14, 4, 2),
     ("all-14855", "words-all-14855.txt", "luck-hard", "uniform", "Uniform pattern", True, "clamp", "luck-uniform", False, 12, 6, 3),
 
     # ============================================================
@@ -96,9 +107,12 @@ JOBS = [
     # Adversarial luck (normal · 2,983)
     ("nyt-2983", "words-nyt-2983.txt", "luck", "greedy", "Greedy (4-guess)", False, "sayer", "luck-greedy", False, 5, 250, 25),
     ("nyt-2983", "words-nyt-2983.txt", "luck", "greedy", "Greedy (4-guess)", False, "layer", "luck-greedy", False, 6, 250, 25),
-    ("nyt-2983", "words-nyt-2983.txt", "luck", "weighted", "Size-weighted", False, "taler", "luck-weighted", False, 5, 25, 12),
+    ("nyt-2983", "words-nyt-2983.txt", "luck", "weighted", "Size-weighted", False, "taler", "luck-weighted", False, 6, 40, 18),
+    ("nyt-2983", "words-nyt-2983.txt", "luck", "weighted", "Size-weighted", False, "layer", "luck-weighted", False, 6, 40, 18),
     ("nyt-2983", "words-nyt-2983.txt", "luck", "top3", "Top-3 random", False, "taler", "luck-top3", False, 6, 35, 18),
-    ("nyt-2983", "words-nyt-2983.txt", "luck", "uniform", "Uniform pattern", False, "salet", "luck-uniform", False, 6, 30, 15),
+    ("nyt-2983", "words-nyt-2983.txt", "luck", "uniform", "Uniform pattern", False, "buded", "luck-uniform", False, 9, 30, 12),
+    ("nyt-2983", "words-nyt-2983.txt", "luck", "uniform", "Uniform pattern", False, "jambu", "luck-uniform", False, 9, 30, 12),
+    ("nyt-2983", "words-nyt-2983.txt", "luck", "uniform", "Uniform pattern", False, "salet", "luck-uniform", False, 8, 25, 10),
     ("nyt-2983", "words-nyt-2983.txt", "luck", "p3", "Max ≤3 wins", False, "trace", "luck-p3", True, 5, 50, 25),
     ("nyt-2983", "words-nyt-2983.txt", "hard", "", "", True, "tarse", "avg", False, 6, 60, 30),
     ("nyt-2983", "words-nyt-2983.txt", "hard", "", "", True, "cramp", "avg", False, 6, 60, 30),
@@ -109,9 +123,12 @@ JOBS = [
     # Adversarial luck (hard · 2,983)
     ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "greedy", "Greedy (4-guess)", True, "sayer", "luck-greedy", False, 9, 250, 25),
     ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "greedy", "Greedy (4-guess)", True, "layer", "luck-greedy", False, 9, 250, 25),
-    ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "weighted", "Size-weighted", True, "taler", "luck-weighted", False, 7, 25, 12),
+    ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "weighted", "Size-weighted", True, "ratel", "luck-weighted", False, 8, 40, 18),
+    ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "weighted", "Size-weighted", True, "taler", "luck-weighted", False, 8, 40, 18),
     ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "top3", "Top-3 random", True, "taler", "luck-top3", False, 8, 35, 18),
-    ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "uniform", "Uniform pattern", True, "clamp", "luck-uniform", False, 8, 30, 15),
+    ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "uniform", "Uniform pattern", True, "jambu", "luck-uniform", False, 11, 30, 12),
+    ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "uniform", "Uniform pattern", True, "zanja", "luck-uniform", False, 11, 30, 12),
+    ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "uniform", "Uniform pattern", True, "clamp", "luck-uniform", False, 10, 25, 10),
     ("nyt-2983", "words-nyt-2983.txt", "luck-hard", "p3", "Max ≤3 wins", True, "tarse", "luck-p3", False, 6, 60, 30),
 ]
 
@@ -142,6 +159,8 @@ def run_job(job, skip_existing=False):
         }
         if luck_label:
             rec["label"] = luck_label
+        if "stochExp" in meta:
+            rec["stochExp"] = round(meta["stochExp"], 4)
         return rec
     cmd = [
         str(SOLVER),
@@ -176,6 +195,8 @@ def run_job(job, skip_existing=False):
     }
     if luck_label:
         rec["label"] = luck_label
+    if "stochExp" in meta:
+        rec["stochExp"] = round(meta["stochExp"], 4)
     return rec
 
 
