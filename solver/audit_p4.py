@@ -52,6 +52,75 @@ def hard_ok(cand: str, prev: str, pat: str) -> bool:
     return all(have.get(c, 0) >= n for c, n in need.items())
 
 
+def _walk_answer_depth(tree, ans: str, hard: bool) -> int:
+    node = tree
+    depth = 0
+    hist: list[tuple[str, str]] = []
+    while True:
+        depth += 1
+        guess = node if isinstance(node, str) else node[0]
+        if hard:
+            for pg, pp in hist:
+                assert hard_ok(guess, pg, pp), (
+                    f"Hard-mode violation: {guess} after ({pg}, {pp}) on {ans}"
+                )
+        pat = score(ans, guess)
+        if pat == ALL_GREEN:
+            return depth
+        assert not isinstance(node, str), f"Leaf {guess} did not match {ans}"
+        assert pat in node[1], f"Missing branch {pat} at {guess} for {ans}"
+        hist.append((guess, pat))
+        node = node[1][pat]
+
+
+def _bucket_probabilities(
+    buckets: dict[str, list[str]], active: list[str], alpha: float
+) -> dict[str, float]:
+    if alpha == -1.0:  # Greedy
+        non_win = [p for p in active if p != ALL_GREEN]
+        max_size = max(len(buckets[p]) for p in non_win)
+        ties = [p for p in non_win if len(buckets[p]) == max_size]
+        return {p: 1.0 / len(ties) for p in ties}
+    if alpha == -2.0:  # Top-3
+        non_win = sorted(
+            [p for p in active if p != ALL_GREEN],
+            key=lambda p: (-len(buckets[p]), p),
+        )
+        top = non_win[:3]
+        return {p: 1.0 / len(top) for p in top}
+    weights = {p: (1.0 if alpha == 0.0 else (len(buckets[p]) ** alpha)) for p in active}
+    total_w = sum(weights.values())
+    return {p: w / total_w for p, w in weights.items()}
+
+
+def _eval_depth_dist(
+    node, cands: list[str], alpha: float, lucky: bool, depth: int = 1
+) -> dict[int, float]:
+    guess = node if isinstance(node, str) else node[0]
+    if len(cands) == 1:
+        assert guess == cands[0], f"Single candidate {cands[0]} guessed as {guess}"
+        return {depth: 1.0}
+    children = {} if isinstance(node, str) else node[1]
+    buckets: dict[str, list[str]] = {}
+    for w in cands:
+        buckets.setdefault(score(w, guess), []).append(w)
+
+    active = [p for p in buckets if lucky or p != ALL_GREEN]
+    if not active:
+        return {depth: 1.0}
+
+    probs = _bucket_probabilities(buckets, active, alpha)
+    out: dict[int, float] = {}
+    for pat, pr in probs.items():
+        if pat == ALL_GREEN:
+            out[depth] = out.get(depth, 0.0) + pr
+            continue
+        sub = _eval_depth_dist(children[pat], buckets[pat], alpha, lucky, depth + 1)
+        for d, spr in sub.items():
+            out[d] = out.get(d, 0.0) + pr * spr
+    return out
+
+
 def audit(tree_path: pathlib.Path, dict_path: pathlib.Path):
     meta = json.loads(tree_path.read_text())
     words = [
@@ -62,76 +131,12 @@ def audit(tree_path: pathlib.Path, dict_path: pathlib.Path):
     hard = bool(meta["hard"])
     lucky = bool(meta.get("allowLuckyHit", False))
 
-    # 1. Word-by-word coverage + Hard Mode legality
-    depth_counts = {}
+    depth_counts: dict[int, int] = {}
     for ans in words:
-        node = tree
-        depth = 0
-        hist = []
-        while True:
-            depth += 1
-            guess = node if isinstance(node, str) else node[0]
-            if hard:
-                for pg, pp in hist:
-                    assert hard_ok(guess, pg, pp), (
-                        f"Hard-mode violation: {guess} after ({pg}, {pp}) on {ans}"
-                    )
-            pat = score(ans, guess)
-            if pat == ALL_GREEN:
-                break
-            assert not isinstance(node, str), f"Leaf {guess} did not match {ans}"
-            assert pat in node[1], f"Missing branch {pat} at {guess} for {ans}"
-            hist.append((guess, pat))
-            node = node[1][pat]
+        depth = _walk_answer_depth(tree, ans, hard)
         depth_counts[depth] = depth_counts.get(depth, 0) + 1
 
-    # 2. Exact stochastic distribution under P_alpha(p | S, g)
-    def eval_dist(node, cands, depth=1):
-        if len(cands) == 1:
-            guess = node if isinstance(node, str) else node[0]
-            assert guess == cands[0], f"Single candidate {cands[0]} guessed as {guess}"
-            return {depth: 1.0}
-        guess = node if isinstance(node, str) else node[0]
-        children = {} if isinstance(node, str) else node[1]
-        buckets = {}
-        for w in cands:
-            p = score(w, guess)
-            buckets.setdefault(p, []).append(w)
-
-        active = [p for p in buckets if lucky or p != ALL_GREEN]
-        if not active:
-            return {depth: 1.0}
-
-        if alpha == -1.0:  # Greedy
-            nw = [p for p in active if p != ALL_GREEN]
-            mx = max(len(buckets[p]) for p in nw)
-            ties = [p for p in nw if len(buckets[p]) == mx]
-            probs = {p: 1.0 / len(ties) for p in ties}
-        elif alpha == -2.0:  # Top-3
-            nw = sorted(
-                [p for p in active if p != ALL_GREEN],
-                key=lambda p: (-len(buckets[p]), p),
-            )
-            top = nw[:3]
-            probs = {p: 1.0 / len(top) for p in top}
-        else:
-            ws = {
-                p: (1.0 if alpha == 0.0 else (len(buckets[p]) ** alpha)) for p in active
-            }
-            z = sum(ws.values())
-            probs = {p: w / z for p, w in ws.items()}
-
-        out = {}
-        for p, pr in probs.items():
-            if p == ALL_GREEN:
-                out[depth] = out.get(depth, 0.0) + pr
-            else:
-                sub = eval_dist(children[p], buckets[p], depth + 1)
-                for d, spr in sub.items():
-                    out[d] = out.get(d, 0.0) + pr * spr
-        return out
-
-    dist = eval_dist(tree, words, 1)
+    dist = _eval_depth_dist(tree, words, alpha, lucky)
     p4 = sum(pr for d, pr in dist.items() if d <= 4)
     p3 = sum(pr for d, pr in dist.items() if d <= 3)
     p2 = sum(pr for d, pr in dist.items() if d <= 2)

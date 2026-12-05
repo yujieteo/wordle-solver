@@ -52,6 +52,20 @@ def compute_score(answer: str, guess: str) -> str:
     return "".join(str(x) for x in res)
 
 
+def _parse_turn_token(tok: str) -> tuple[str, str]:
+    if ":" in tok:
+        guess, pat = tok.split(":", 1)
+    elif "=" in tok:
+        guess, pat = tok.split("=", 1)
+    else:
+        raise ValueError(f"Expected guess:pattern token, got {tok!r}")
+    guess = guess.strip().lower()
+    pat = pat.strip().replace("b", "0").replace("g", "2").replace("y", "1")
+    if len(guess) != 5 or len(pat) != 5 or any(c not in "012" for c in pat):
+        raise ValueError(f"Invalid turn {tok!r}")
+    return guess, pat
+
+
 def parse_transcripts(text: str):
     text = text.strip()
     if text.startswith("["):
@@ -62,22 +76,17 @@ def parse_transcripts(text: str):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        turns = []
-        for tok in line.split():
-            if ":" in tok:
-                g, p = tok.split(":", 1)
-            elif "=" in tok:
-                g, p = tok.split("=", 1)
-            else:
-                raise ValueError(f"Expected guess:pattern token, got {tok!r}")
-            g = g.strip().lower()
-            p = p.strip().replace("b", "0").replace("g", "2").replace("y", "1")
-            if len(g) != 5 or len(p) != 5 or any(c not in "012" for c in p):
-                raise ValueError(f"Invalid turn {tok!r}")
-            turns.append((g, p))
+        turns = [_parse_turn_token(tok) for tok in line.split()]
         if turns:
             games.append(turns)
     return games
+
+
+def _partition_candidates(cands: list[str], guess: str) -> dict[str, list[str]]:
+    buckets: dict[str, list[str]] = {}
+    for w in cands:
+        buckets.setdefault(compute_score(w, guess), []).append(w)
+    return buckets
 
 
 def extract_turn_buckets(games, words):
@@ -88,15 +97,12 @@ def extract_turn_buckets(games, words):
     for game in games:
         cands = list(words)
         for guess, pat in game:
-            buckets = {}
-            for w in cands:
-                sc = compute_score(w, guess)
-                buckets.setdefault(sc, []).append(w)
-            non_win = {k: len(v) for k, v in buckets.items() if k != ALL_GREEN}
+            buckets = _partition_candidates(cands, guess)
             if pat == ALL_GREEN:
                 if ALL_GREEN not in buckets:
                     impossible += 1
                 break
+            non_win = {k: len(v) for k, v in buckets.items() if k != ALL_GREEN}
             if pat not in non_win:
                 impossible += 1
                 break
@@ -137,6 +143,19 @@ def log_lik(obs, model: str, alpha: float = 0.0, eps: float = 1e-12) -> float:
     return ll
 
 
+def _bisect_ci_bound(obs, inside: float, outside: float, thresh: float) -> float:
+    """Bisect between an in-CI alpha (`inside`) and out-of-CI alpha (`outside`)."""
+    if log_lik(obs, "power", outside) >= thresh:
+        return outside
+    for _ in range(35):
+        mid = 0.5 * (inside + outside)
+        if log_lik(obs, "power", mid) < thresh:
+            outside = mid
+        else:
+            inside = mid
+    return inside
+
+
 def fit_alpha_mle(obs, lo: float = -0.5, hi: float = 12.0):
     """Golden-section search for continuous MLE alpha_hat in [lo, hi], plus 95% profile-likelihood CI."""
     if not obs:
@@ -154,15 +173,11 @@ def fit_alpha_mle(obs, lo: float = -0.5, hi: float = 12.0):
     fd = log_lik(obs, "power", d)
     for _ in range(45):
         if fc < fd:
-            a = c
-            c = d
-            fc = fd
+            a, c, fc = c, d, fd
             d = a + phi * (b - a)
             fd = log_lik(obs, "power", d)
         else:
-            b = d
-            d = c
-            fd = fc
+            b, d, fd = d, c, fc
             c = b - phi * (b - a)
             fc = log_lik(obs, "power", c)
     alpha_hat = 0.5 * (a + b)
@@ -170,27 +185,38 @@ def fit_alpha_mle(obs, lo: float = -0.5, hi: float = 12.0):
 
     # 95% profile-likelihood CI: 2*(ll_max - ll(alpha)) <= 3.841459
     thresh = ll_max - 1.92073
-    ci_lo = lo
-    if log_lik(obs, "power", lo) < thresh:
-        l, r = lo, alpha_hat
-        for _ in range(35):
-            mid = 0.5 * (l + r)
-            if log_lik(obs, "power", mid) < thresh:
-                l = mid
-            else:
-                r = mid
-        ci_lo = r
-    ci_hi = hi
-    if log_lik(obs, "power", hi) < thresh:
-        l, r = alpha_hat, hi
-        for _ in range(35):
-            mid = 0.5 * (l + r)
-            if log_lik(obs, "power", mid) < thresh:
-                r = mid
-            else:
-                l = mid
-        ci_hi = l
+    ci_lo = _bisect_ci_bound(obs, alpha_hat, lo, thresh)
+    ci_hi = _bisect_ci_bound(obs, alpha_hat, hi, thresh)
     return alpha_hat, ll_max, (ci_lo, ci_hi)
+
+
+def _bucket_size_bin(non_win: dict[str, int], pat: str) -> int:
+    # 0=singleton, 1=size 2..10, 2=size>10 non-max, 3=max bucket
+    mx = max(non_win.values())
+    sz = non_win[pat]
+    if sz == mx:
+        return 3
+    if sz == 1:
+        return 0
+    return 1 if sz <= 10 else 2
+
+
+def _chi2_stat(counts: list[int], expected: list[float]) -> float:
+    total = 0.0
+    for obs_c, exp_c in zip(counts, expected):
+        if exp_c > 1e-9:
+            total += (obs_c - exp_c) ** 2 / exp_c
+        elif obs_c > 0:
+            return math.inf
+    return total
+
+
+def _sample_bin(u: float, cdf: tuple[float, float, float]) -> int:
+    if u < cdf[0]:
+        return 0
+    if u < cdf[1]:
+        return 1
+    return 2 if u < cdf[2] else 3
 
 
 def monte_carlo_gof(
@@ -201,56 +227,27 @@ def monte_carlo_gof(
         return None
     rng = random.Random(seed)
 
-    # Precompute cumulative probability distribution and bin (0=singleton, 1=size 2..10, 2=size>10 non-max, 3=max bucket)
-    def bin_of(non_win, pat):
-        mx = max(non_win.values())
-        sz = non_win[pat]
-        if sz == mx:
-            return 3
-        if sz == 1:
-            return 0
-        if sz <= 10:
-            return 1
-        return 2
-
     obs_counts = [0, 0, 0, 0]
     exp_counts = [0.0, 0.0, 0.0, 0.0]
     turn_cdfs = []
     for non_win, pat in obs:
-        obs_counts[bin_of(non_win, pat)] += 1
+        obs_counts[_bucket_size_bin(non_win, pat)] += 1
         bin_p = [0.0, 0.0, 0.0, 0.0]
         for k in non_win:
-            bin_p[bin_of(non_win, k)] += turn_prob(non_win, k, model, alpha)
+            bin_p[_bucket_size_bin(non_win, k)] += turn_prob(non_win, k, model, alpha)
         for b in range(4):
             exp_counts[b] += bin_p[b]
         turn_cdfs.append(
             (bin_p[0], bin_p[0] + bin_p[1], bin_p[0] + bin_p[1] + bin_p[2])
         )
 
-    def chi2_stat(counts):
-        s = 0.0
-        for o, e in zip(counts, exp_counts):
-            if e > 1e-9:
-                s += (o - e) ** 2 / e
-            elif o > 0:
-                return math.inf
-        return s
-
-    obs_stat = chi2_stat(obs_counts)
+    obs_stat = _chi2_stat(obs_counts, exp_counts)
     ge = 0
     for _ in range(sims):
         sim_c = [0, 0, 0, 0]
-        for c0, c1, c2 in turn_cdfs:
-            u = rng.random()
-            if u < c0:
-                sim_c[0] += 1
-            elif u < c1:
-                sim_c[1] += 1
-            elif u < c2:
-                sim_c[2] += 1
-            else:
-                sim_c[3] += 1
-        if chi2_stat(sim_c) >= obs_stat - 1e-12:
+        for cdf in turn_cdfs:
+            sim_c[_sample_bin(rng.random(), cdf)] += 1
+        if _chi2_stat(sim_c, exp_counts) >= obs_stat - 1e-12:
             ge += 1
     p_val = (ge + 1) / (sims + 1)
     return {
@@ -261,70 +258,77 @@ def monte_carlo_gof(
     }
 
 
+DISCRETE_MODELS = [
+    ("Uniform pattern (a=0)", "power", 0.0),
+    ("Linear |B| / Std (a=1)", "power", 1.0),
+    ("Squared |B|^2 (a=2)", "power", 2.0),
+    ("Top-3 random", "top3", 0.0),
+    ("Greedy max-bucket (a=inf)", "greedy", 0.0),
+]
+
+
+def _analyze_dictionary(dict_id: str, path: pathlib.Path, games):
+    words = [w.strip() for w in path.read_text().splitlines() if len(w.strip()) == 5]
+    obs, impossible = extract_turn_buckets(games, words)
+    if impossible > 0:
+        print(
+            f"[{dict_id}] REJECTED: {impossible} turn(s) impossible under this dictionary!"
+        )
+        return None
+    alpha_hat, ll_mle, (ci_lo, ci_hi) = fit_alpha_mle(obs)
+    gof = monte_carlo_gof(obs, "power", alpha_hat)
+    print(f"=== Dictionary: {dict_id} ({len(words)} words, {len(obs)} valid turns) ===")
+    print(
+        f"  Continuous MLE: alpha_hat = {alpha_hat:.3f}  (95% CI: [{ci_lo:.3f}, {ci_hi:.3f}]), logL = {ll_mle:.2f}"
+    )
+    if gof:
+        print(
+            f"  Goodness-of-fit (size bins [1, 2..10, >10, max]): obs={gof['obs_bins']} vs exp={gof['exp_bins']}, chi2={gof['chi2']:.2f}, p={gof['p_value']:.3f}"
+        )
+
+    test_obs = None
+    if len(obs) >= 6:
+        half = len(obs) // 2
+        train_obs, test_obs = obs[:half], obs[half:]
+        a_tr, _, _ = fit_alpha_mle(train_obs)
+        ho_mle = -log_lik(test_obs, "power", a_tr) / len(test_obs)
+        print(
+            f"  Held-out 50/50 NLL (fit alpha={a_tr:.2f} on first {half}, test on last {len(test_obs)}): MLE={ho_mle:.3f} nats/turn"
+        )
+
+    lls = [
+        (
+            label,
+            log_lik(obs, m, al),
+            (-log_lik(test_obs, m, al) / len(test_obs))
+            if test_obs is not None
+            else None,
+        )
+        for label, m, al in DISCRETE_MODELS
+    ]
+    max_ll = max(ll for _, ll, _ in lls)
+    weights = [math.exp(ll - max_ll) if math.isfinite(ll) else 0.0 for _, ll, _ in lls]
+    wsum = sum(weights) or 1.0
+    for (label, ll, ho), w in zip(lls, weights):
+        ll_s = f"{ll:8.2f}" if math.isfinite(ll) else "    -inf"
+        if ho is None:
+            ho_s = ""
+        elif math.isfinite(ho):
+            ho_s = f" | held-out NLL={ho:.3f}"
+        else:
+            ho_s = " | held-out NLL=inf"
+        print(f"    {label:26s}: logL={ll_s} | post={100.0 * w / wsum:5.1f}%{ho_s}")
+    print()
+    return (dict_id, ll_mle, alpha_hat, (ci_lo, ci_hi))
+
+
 def analyze(games):
     print(f"Loaded {len(games)} game(s), {sum(len(g) for g in games)} total turn(s).\n")
-    discrete_models = [
-        ("Uniform pattern (a=0)", "power", 0.0),
-        ("Linear |B| / Std (a=1)", "power", 1.0),
-        ("Squared |B|^2 (a=2)", "power", 2.0),
-        ("Top-3 random", "top3", 0.0),
-        ("Greedy max-bucket (a=inf)", "greedy", 0.0),
-    ]
-
     summary = []
     for dict_id, path in DICT_FILES:
-        words = [
-            w.strip() for w in path.read_text().splitlines() if len(w.strip()) == 5
-        ]
-        obs, impossible = extract_turn_buckets(games, words)
-        if impossible > 0:
-            print(
-                f"[{dict_id}] REJECTED: {impossible} turn(s) impossible under this dictionary!"
-            )
-            continue
-        alpha_hat, ll_mle, (ci_lo, ci_hi) = fit_alpha_mle(obs)
-        gof = monte_carlo_gof(obs, "power", alpha_hat)
-        print(
-            f"=== Dictionary: {dict_id} ({len(words)} words, {len(obs)} valid turns) ==="
-        )
-        print(
-            f"  Continuous MLE: alpha_hat = {alpha_hat:.3f}  (95% CI: [{ci_lo:.3f}, {ci_hi:.3f}]), logL = {ll_mle:.2f}"
-        )
-        if gof:
-            print(
-                f"  Goodness-of-fit (size bins [1, 2..10, >10, max]): obs={gof['obs_bins']} vs exp={gof['exp_bins']}, chi2={gof['chi2']:.2f}, p={gof['p_value']:.3f}"
-            )
-
-        # Held-out 50/50 split NLL if >= 6 observations
-        split_ok = len(obs) >= 6
-        if split_ok:
-            half = len(obs) // 2
-            train_obs, test_obs = obs[:half], obs[half:]
-            a_tr, _, _ = fit_alpha_mle(train_obs)
-            ho_mle = -log_lik(test_obs, "power", a_tr) / len(test_obs)
-            print(
-                f"  Held-out 50/50 NLL (fit alpha={a_tr:.2f} on first {half}, test on last {len(test_obs)}): MLE={ho_mle:.3f} nats/turn"
-            )
-
-        # Discrete model comparison + Bayes weights
-        lls = []
-        for label, m, al in discrete_models:
-            ll = log_lik(obs, m, al)
-            ho = (-log_lik(test_obs, m, al) / len(test_obs)) if split_ok else None
-            lls.append((label, m, al, ll, ho))
-        max_ll = max(x[3] for x in lls)
-        weights = [math.exp(x[3] - max_ll) if math.isfinite(x[3]) else 0.0 for x in lls]
-        wsum = sum(weights) or 1.0
-        for (label, m, al, ll, ho), w in zip(lls, weights):
-            ll_s = f"{ll:8.2f}" if math.isfinite(ll) else "    -inf"
-            ho_s = (
-                f" | held-out NLL={ho:.3f}"
-                if (ho is not None and math.isfinite(ho))
-                else (" | held-out NLL=inf" if ho is not None else "")
-            )
-            print(f"    {label:26s}: logL={ll_s} | post={100.0 * w / wsum:5.1f}%{ho_s}")
-        print()
-        summary.append((dict_id, ll_mle, alpha_hat, (ci_lo, ci_hi)))
+        entry = _analyze_dictionary(dict_id, path, games)
+        if entry is not None:
+            summary.append(entry)
 
     if summary:
         summary.sort(key=lambda x: -x[1])
@@ -332,6 +336,20 @@ def analyze(games):
         print(
             f"TOP FIT: dictionary={best[0]}, alpha_hat={best[2]:.3f} (95% CI [{best[3][0]:.3f}, {best[3][1]:.3f}]), logL={best[1]:.2f}"
         )
+
+
+def _sample_pattern(
+    rng: random.Random, buckets: dict[str, int], model: str, alpha: float
+) -> str:
+    pats = list(buckets.keys())
+    probs = [turn_prob(buckets, p, model, alpha) for p in pats]
+    u = rng.random()
+    acc = 0.0
+    for p, pr in zip(pats, probs):
+        acc += pr
+        if u <= acc:
+            return p
+    return pats[-1]
 
 
 def self_test():
@@ -356,20 +374,10 @@ def self_test():
                 sc = compute_score(w, g)
                 if sc != ALL_GREEN:
                     buckets[sc] = buckets.get(sc, 0) + 1
-            pats = list(buckets.keys())
-            probs = [turn_prob(buckets, p, model, true_a) for p in pats]
-            u = rng.random()
-            acc = 0.0
-            chosen = pats[-1]
-            for p, pr in zip(pats, probs):
-                acc += pr
-                if u <= acc:
-                    chosen = p
-                    break
-            games.append([(g, chosen)])
+            games.append([(g, _sample_pattern(rng, buckets, model, true_a))])
         obs, imp = extract_turn_buckets(games, words)
         assert imp == 0
-        a_hat, ll, (lo, hi) = fit_alpha_mle(obs)
+        a_hat, _, (lo, hi) = fit_alpha_mle(obs)
         gof = monte_carlo_gof(obs, "power", a_hat, sims=500)
         print(
             f"[SELF-TEST {true_name:14s}] -> alpha_hat={a_hat:.2f} (95% CI [{lo:.2f}, {hi:.2f}]), GOF p={gof['p_value']:.3f}"

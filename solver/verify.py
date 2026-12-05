@@ -36,6 +36,34 @@ def hard_compatible(cand: str, prev_guess: str, pat: str) -> bool:
     return True
 
 
+def _walk_answer_depth(
+    root, ans: str, guesses: set[str], hard: bool, tree_name: str
+) -> int:
+    node = root
+    depth = 0
+    history: list[tuple[str, str]] = []
+    while True:
+        depth += 1
+        if isinstance(node, str):
+            guess, children = node, None
+        else:
+            guess, children = node
+        assert guess in guesses, f"{tree_name}: invalid guess {guess}"
+        if hard:
+            for pg, pp in history:
+                assert hard_compatible(guess, pg, pp), (
+                    f"{tree_name}: hard mode violation {guess} after ({pg}, {pp}) for {ans}"
+                )
+        pat = compute_score(ans, guess)
+        if pat == "22222":
+            return depth
+        assert children is not None and pat in children, (
+            f"{tree_name}: missing pattern {pat} at {guess} for {ans}"
+        )
+        history.append((guess, pat))
+        node = children[pat]
+
+
 def verify_tree(tree_path: pathlib.Path, guesses: set[str], answers: list[str]) -> None:
     data = json.loads(tree_path.read_text())
     hard = bool(data["hard"])
@@ -45,33 +73,9 @@ def verify_tree(tree_path: pathlib.Path, guesses: set[str], answers: list[str]) 
     total = 0
 
     for ans in answers:
-        node = root
-        depth = 0
-        history: list[tuple[str, str]] = []
-        while True:
-            depth += 1
-            if isinstance(node, str):
-                guess = node
-                children = None
-            else:
-                guess, children = node
-            assert guess in guesses, f"{tree_path.name}: invalid guess {guess}"
-            if hard:
-                for pg, pp in history:
-                    assert hard_compatible(guess, pg, pp), (
-                        f"{tree_path.name}: hard mode violation {guess} after ({pg}, {pp}) for {ans}"
-                    )
-            pat = compute_score(ans, guess)
-            if pat == "22222":
-                break
-            assert children is not None and pat in children, (
-                f"{tree_path.name}: missing pattern {pat} at {guess} for {ans}"
-            )
-            history.append((guess, pat))
-            node = children[pat]
-
-        while len(counts) < depth:
-            counts.append(0)
+        depth = _walk_answer_depth(root, ans, guesses, hard, tree_path.name)
+        if len(counts) < depth:
+            counts.extend([0] * (depth - len(counts)))
         counts[depth - 1] += 1
         total += depth
 
