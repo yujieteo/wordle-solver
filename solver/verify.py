@@ -77,10 +77,12 @@ def verify_tree(tree_path: pathlib.Path, guesses: set[str], answers: list[str]) 
 
     assert data["words"] == len(answers), f"{tree_path.name}: words mismatch"
     assert data["total"] == total, f"{tree_path.name}: total {data['total']} != {total}"
-    assert data["counts"] == counts, f"{tree_path.name}: counts {data['counts']} != {counts}"
+    assert data["counts"] == counts, (
+        f"{tree_path.name}: counts {data['counts']} != {counts}"
+    )
     assert data["maxDepth"] == len(counts), f"{tree_path.name}: maxDepth mismatch"
     print(
-        f"OK {tree_path.name}: {data['words']} words, avg={total/len(answers):.4f}, "
+        f"OK {tree_path.name}: {data['words']} words, avg={total / len(answers):.4f}, "
         f"max={len(counts)}, dist={counts}"
     )
 
@@ -94,7 +96,11 @@ def main() -> None:
         "all-14855": sorted(guesses),
     }
 
-    paths = [pathlib.Path(p) for p in sys.argv[1:]] if len(sys.argv) > 1 else sorted((root / "trees").glob("*.json"))
+    paths = (
+        [pathlib.Path(p) for p in sys.argv[1:]]
+        if len(sys.argv) > 1
+        else sorted((root / "trees").glob("*.json"))
+    )
     if not paths:
         print("No tree files found to verify.")
         sys.exit(1)

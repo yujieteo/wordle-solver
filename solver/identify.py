@@ -194,11 +194,14 @@ def fit_alpha_mle(obs, lo: float = -0.5, hi: float = 12.0):
     return alpha_hat, ll_max, (ci_lo, ci_hi)
 
 
-def monte_carlo_gof(obs, model: str, alpha: float = 0.0, sims: int = 2000, seed: int = 42):
+def monte_carlo_gof(
+    obs, model: str, alpha: float = 0.0, sims: int = 2000, seed: int = 42
+):
     """Exact Monte-Carlo goodness-of-fit test on observed bucket-size quantile bins (4 bins: small/mid/large/max)."""
     if len(obs) < 4:
         return None
     rng = random.Random(seed)
+
     # Precompute cumulative probability distribution and bin (0=singleton, 1=size 2..10, 2=size>10 non-max, 3=max bucket)
     def bin_of(non_win, pat):
         mx = max(non_win.values())
@@ -221,7 +224,9 @@ def monte_carlo_gof(obs, model: str, alpha: float = 0.0, sims: int = 2000, seed:
             bin_p[bin_of(non_win, k)] += turn_prob(non_win, k, model, alpha)
         for b in range(4):
             exp_counts[b] += bin_p[b]
-        turn_cdfs.append((bin_p[0], bin_p[0] + bin_p[1], bin_p[0] + bin_p[1] + bin_p[2]))
+        turn_cdfs.append(
+            (bin_p[0], bin_p[0] + bin_p[1], bin_p[0] + bin_p[1] + bin_p[2])
+        )
 
     def chi2_stat(counts):
         s = 0.0
@@ -269,17 +274,27 @@ def analyze(games):
 
     summary = []
     for dict_id, path in DICT_FILES:
-        words = [w.strip() for w in path.read_text().splitlines() if len(w.strip()) == 5]
+        words = [
+            w.strip() for w in path.read_text().splitlines() if len(w.strip()) == 5
+        ]
         obs, impossible = extract_turn_buckets(games, words)
         if impossible > 0:
-            print(f"[{dict_id}] REJECTED: {impossible} turn(s) impossible under this dictionary!")
+            print(
+                f"[{dict_id}] REJECTED: {impossible} turn(s) impossible under this dictionary!"
+            )
             continue
         alpha_hat, ll_mle, (ci_lo, ci_hi) = fit_alpha_mle(obs)
         gof = monte_carlo_gof(obs, "power", alpha_hat)
-        print(f"=== Dictionary: {dict_id} ({len(words)} words, {len(obs)} valid turns) ===")
-        print(f"  Continuous MLE: alpha_hat = {alpha_hat:.3f}  (95% CI: [{ci_lo:.3f}, {ci_hi:.3f}]), logL = {ll_mle:.2f}")
+        print(
+            f"=== Dictionary: {dict_id} ({len(words)} words, {len(obs)} valid turns) ==="
+        )
+        print(
+            f"  Continuous MLE: alpha_hat = {alpha_hat:.3f}  (95% CI: [{ci_lo:.3f}, {ci_hi:.3f}]), logL = {ll_mle:.2f}"
+        )
         if gof:
-            print(f"  Goodness-of-fit (size bins [1, 2..10, >10, max]): obs={gof['obs_bins']} vs exp={gof['exp_bins']}, chi2={gof['chi2']:.2f}, p={gof['p_value']:.3f}")
+            print(
+                f"  Goodness-of-fit (size bins [1, 2..10, >10, max]): obs={gof['obs_bins']} vs exp={gof['exp_bins']}, chi2={gof['chi2']:.2f}, p={gof['p_value']:.3f}"
+            )
 
         # Held-out 50/50 split NLL if >= 6 observations
         split_ok = len(obs) >= 6
@@ -288,7 +303,9 @@ def analyze(games):
             train_obs, test_obs = obs[:half], obs[half:]
             a_tr, _, _ = fit_alpha_mle(train_obs)
             ho_mle = -log_lik(test_obs, "power", a_tr) / len(test_obs)
-            print(f"  Held-out 50/50 NLL (fit alpha={a_tr:.2f} on first {half}, test on last {len(test_obs)}): MLE={ho_mle:.3f} nats/turn")
+            print(
+                f"  Held-out 50/50 NLL (fit alpha={a_tr:.2f} on first {half}, test on last {len(test_obs)}): MLE={ho_mle:.3f} nats/turn"
+            )
 
         # Discrete model comparison + Bayes weights
         lls = []
@@ -301,7 +318,11 @@ def analyze(games):
         wsum = sum(weights) or 1.0
         for (label, m, al, ll, ho), w in zip(lls, weights):
             ll_s = f"{ll:8.2f}" if math.isfinite(ll) else "    -inf"
-            ho_s = f" | held-out NLL={ho:.3f}" if (ho is not None and math.isfinite(ho)) else (" | held-out NLL=inf" if ho is not None else "")
+            ho_s = (
+                f" | held-out NLL={ho:.3f}"
+                if (ho is not None and math.isfinite(ho))
+                else (" | held-out NLL=inf" if ho is not None else "")
+            )
             print(f"    {label:26s}: logL={ll_s} | post={100.0 * w / wsum:5.1f}%{ho_s}")
         print()
         summary.append((dict_id, ll_mle, alpha_hat, (ci_lo, ci_hi)))
@@ -309,12 +330,18 @@ def analyze(games):
     if summary:
         summary.sort(key=lambda x: -x[1])
         best = summary[0]
-        print(f"TOP FIT: dictionary={best[0]}, alpha_hat={best[2]:.3f} (95% CI [{best[3][0]:.3f}, {best[3][1]:.3f}]), logL={best[1]:.2f}")
+        print(
+            f"TOP FIT: dictionary={best[0]}, alpha_hat={best[2]:.3f} (95% CI [{best[3][0]:.3f}, {best[3][1]:.3f}]), logL={best[1]:.2f}"
+        )
 
 
 def self_test():
     """Verify identify.py accurately recovers ground truth across synthetic opponents."""
-    words = [w.strip() for w in (DATA_DIR / "words-nyt-3209.txt").read_text().splitlines() if len(w.strip()) == 5]
+    words = [
+        w.strip()
+        for w in (DATA_DIR / "words-nyt-3209.txt").read_text().splitlines()
+        if len(w.strip()) == 5
+    ]
     rng = random.Random(12345)
     probes = ["shunt", "shirt", "jambu", "layer", "oaten"] * 4  # 20 turns
     for true_name, model, true_a in [
@@ -345,7 +372,9 @@ def self_test():
         assert imp == 0
         a_hat, ll, (lo, hi) = fit_alpha_mle(obs)
         gof = monte_carlo_gof(obs, "power", a_hat, sims=500)
-        print(f"[SELF-TEST {true_name:14s}] -> alpha_hat={a_hat:.2f} (95% CI [{lo:.2f}, {hi:.2f}]), GOF p={gof['p_value']:.3f}")
+        print(
+            f"[SELF-TEST {true_name:14s}] -> alpha_hat={a_hat:.2f} (95% CI [{lo:.2f}, {hi:.2f}]), GOF p={gof['p_value']:.3f}"
+        )
 
 
 if __name__ == "__main__":

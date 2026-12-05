@@ -55,7 +55,9 @@ def hard_ok(cand: str, prev: str, pat: str) -> bool:
 
 def audit(tree_path: pathlib.Path, dict_path: pathlib.Path):
     meta = json.loads(tree_path.read_text())
-    words = [w.strip() for w in dict_path.read_text().splitlines() if len(w.strip()) == 5]
+    words = [
+        w.strip() for w in dict_path.read_text().splitlines() if len(w.strip()) == 5
+    ]
     tree = meta["tree"]
     alpha = float(meta["alpha"])
     hard = bool(meta["hard"])
@@ -72,7 +74,9 @@ def audit(tree_path: pathlib.Path, dict_path: pathlib.Path):
             guess = node if isinstance(node, str) else node[0]
             if hard:
                 for pg, pp in hist:
-                    assert hard_ok(guess, pg, pp), f"Hard-mode violation: {guess} after ({pg}, {pp}) on {ans}"
+                    assert hard_ok(guess, pg, pp), (
+                        f"Hard-mode violation: {guess} after ({pg}, {pp}) on {ans}"
+                    )
             pat = score(ans, guess)
             if pat == ALL_GREEN:
                 break
@@ -105,11 +109,16 @@ def audit(tree_path: pathlib.Path, dict_path: pathlib.Path):
             ties = [p for p in nw if len(buckets[p]) == mx]
             probs = {p: 1.0 / len(ties) for p in ties}
         elif alpha == -2.0:  # Top-3
-            nw = sorted([p for p in active if p != ALL_GREEN], key=lambda p: (-len(buckets[p]), p))
+            nw = sorted(
+                [p for p in active if p != ALL_GREEN],
+                key=lambda p: (-len(buckets[p]), p),
+            )
             top = nw[:3]
             probs = {p: 1.0 / len(top) for p in top}
         else:
-            ws = {p: (1.0 if alpha == 0.0 else (len(buckets[p]) ** alpha)) for p in active}
+            ws = {
+                p: (1.0 if alpha == 0.0 else (len(buckets[p]) ** alpha)) for p in active
+            }
             z = sum(ws.values())
             probs = {p: w / z for p, w in ws.items()}
 
@@ -134,11 +143,13 @@ def audit(tree_path: pathlib.Path, dict_path: pathlib.Path):
     claimed = meta.get("p4")
     if claimed is not None:
         diff = abs(p4 - claimed)
-        assert diff < 1e-5, f"Audit mismatch: claimed P(<=4)={claimed:.6f} vs audited {p4:.6f} (diff={diff:.6e})"
+        assert diff < 1e-5, (
+            f"Audit mismatch: claimed P(<=4)={claimed:.6f} vs audited {p4:.6f} (diff={diff:.6e})"
+        )
 
     print(
         f"AUDIT OK [{tree_path.name}]: words={len(words)} hard={hard} alpha={alpha} | "
-        f"P(<=4)={p4*100:.4f}% (P<=3={p3*100:.2f}%, P<=2={p2*100:.2f}%) | "
+        f"P(<=4)={p4 * 100:.4f}% (P<=3={p3 * 100:.2f}%, P<=2={p2 * 100:.2f}%) | "
         f"E_alpha={exp:.4f} | word_avg={avg_word:.4f} max={max_d}"
     )
 
