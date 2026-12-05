@@ -18,6 +18,7 @@ Input format (JSON or plain text lines):
   JSON: list of games, each a list of [guess, pattern] pairs.
 """
 
+import bisect
 import json
 import math
 import pathlib
@@ -82,13 +83,6 @@ def parse_transcripts(text: str):
     return games
 
 
-def _partition_candidates(cands: list[str], guess: str) -> dict[str, list[str]]:
-    buckets: dict[str, list[str]] = {}
-    for w in cands:
-        buckets.setdefault(compute_score(w, guess), []).append(w)
-    return buckets
-
-
 def extract_turn_buckets(games, words):
     """For each observed non-winning turn, compute bucket counts under `words`.
     Returns (list of (counts_dict, obs_pat), impossible_count)."""
@@ -97,7 +91,9 @@ def extract_turn_buckets(games, words):
     for game in games:
         cands = list(words)
         for guess, pat in game:
-            buckets = _partition_candidates(cands, guess)
+            buckets: dict[str, list[str]] = {}
+            for w in cands:
+                buckets.setdefault(compute_score(w, guess), []).append(w)
             if pat == ALL_GREEN:
                 if ALL_GREEN not in buckets:
                     impossible += 1
@@ -111,7 +107,9 @@ def extract_turn_buckets(games, words):
     return obs, impossible
 
 
-def turn_prob(non_win: dict, pat: str, model: str, alpha: float = 0.0) -> float:
+def turn_prob(
+    non_win: dict[str, int], pat: str, model: str, alpha: float = 0.0
+) -> float:
     if pat not in non_win:
         return 0.0
     if model == "power":
@@ -211,14 +209,6 @@ def _chi2_stat(counts: list[int], expected: list[float]) -> float:
     return total
 
 
-def _sample_bin(u: float, cdf: tuple[float, float, float]) -> int:
-    if u < cdf[0]:
-        return 0
-    if u < cdf[1]:
-        return 1
-    return 2 if u < cdf[2] else 3
-
-
 def monte_carlo_gof(
     obs, model: str, alpha: float = 0.0, sims: int = 2000, seed: int = 42
 ):
@@ -246,7 +236,7 @@ def monte_carlo_gof(
     for _ in range(sims):
         sim_c = [0, 0, 0, 0]
         for cdf in turn_cdfs:
-            sim_c[_sample_bin(rng.random(), cdf)] += 1
+            sim_c[bisect.bisect_right(cdf, rng.random())] += 1
         if _chi2_stat(sim_c, exp_counts) >= obs_stat - 1e-12:
             ge += 1
     p_val = (ge + 1) / (sims + 1)
@@ -379,6 +369,7 @@ def self_test():
         assert imp == 0
         a_hat, _, (lo, hi) = fit_alpha_mle(obs)
         gof = monte_carlo_gof(obs, "power", a_hat, sims=500)
+        assert gof is not None
         print(
             f"[SELF-TEST {true_name:14s}] -> alpha_hat={a_hat:.2f} (95% CI [{lo:.2f}, {hi:.2f}]), GOF p={gof['p_value']:.3f}"
         )
