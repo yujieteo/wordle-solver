@@ -1,3 +1,9 @@
+/**
+ * Core Wordle scoring, decision-tree tracing, Bayesian opponent tracking, and live solver.
+ *
+ * Authoritative upstream for `site/src/kit/wordle/engine.ts` (vendored into the site repo).
+ */
+
 export type CompactTree = string | [string, Record<string, CompactTree>];
 
 export type TreeGroup = "avg" | "adv" | "luck" | "hard" | "adv-hard" | "luck-hard";
