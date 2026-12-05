@@ -20,9 +20,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <limits>
 #include <memory>
-#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -121,7 +119,6 @@ struct BellmanSolver {
   bool hard_mode = false;
   bool allow_lucky_hit = false; // If true, guessing an answer in S gives ALL_GREEN with weight 1^alpha (standard Wordle convention)
   int r3_beam = 80;          // Candidate beam at r=3 (0 = scan ALL allowed guesses for provably exact r=3!)
-  int r2_exact_max_n = 400;  // For |S| <= this, r=2 scans ALL allowed guesses (exact!)
 
   mutable std::unordered_map<uint64_t, R2CacheEntry> r2_cache;
   mutable uint64_t r2_hits = 0, r2_misses = 0;
@@ -518,7 +515,7 @@ struct BellmanSolver {
 
   // Evaluate V(S_0, 4 | g1) for a specific opener g1 (returns exact P(<=4) of the solved tree)
   // Also builds a complete 100%-coverage tree (finishing any depth>4 residual leaves cleanly).
-  std::unique_ptr<Node> finish_residual(const std::vector<int>& S, const std::vector<int>& allowed, int depth) const {
+  std::unique_ptr<Node> finish_residual(const std::vector<int>& S, const std::vector<int>& allowed) const {
     auto node = std::make_unique<Node>();
     if (S.size() == 1) {
       node->guess_idx = ans_to_guess[S[0]];
@@ -557,9 +554,9 @@ struct BellmanSolver {
         std::vector<int> na;
         const std::string& gw = guesses[best_g];
         for (int ag : allowed) if (hard_ok(guesses[ag], gw, static_cast<uint8_t>(p))) na.push_back(ag);
-        node->children.push_back({static_cast<uint8_t>(p), finish_residual(b[p], na, depth + 1)});
+        node->children.push_back({static_cast<uint8_t>(p), finish_residual(b[p], na)});
       } else {
-        node->children.push_back({static_cast<uint8_t>(p), finish_residual(b[p], allowed, depth + 1)});
+        node->children.push_back({static_cast<uint8_t>(p), finish_residual(b[p], allowed)});
       }
     }
     return node;
@@ -581,9 +578,6 @@ struct BellmanSolver {
       for (int a : all_ans) if (row1[a] != ALL_GREEN) all_b1[row1[a]].push_back(a);
     }
 
-    std::unordered_map<uint8_t, double> prob_map;
-    for (const auto& [p, pr] : probs1) prob_map[p] = pr;
-
     std::unique_ptr<Node> root;
     if (out_tree) {
       root = std::make_unique<Node>();
@@ -603,7 +597,7 @@ struct BellmanSolver {
       const auto& B1 = b1[p1];
       if (B1.size() <= 2) {
         total_p4 += pr1;
-        if (out_tree) built_children[p1] = finish_residual(B1, all_guesses, 2);
+        if (out_tree) built_children[p1] = finish_residual(B1, all_guesses);
         continue;
       }
       std::vector<int> allowed2;
@@ -630,7 +624,7 @@ struct BellmanSolver {
         for (int p2 = 0; p2 < PATTERNS; ++p2) {
           if (b2[p2].empty()) continue;
           if (b2[p2].size() <= 2) {
-            n2->children.push_back({static_cast<uint8_t>(p2), finish_residual(b2[p2], *a2_ptr, 3)});
+            n2->children.push_back({static_cast<uint8_t>(p2), finish_residual(b2[p2], *a2_ptr)});
             continue;
           }
           std::vector<int> allowed3;
@@ -652,7 +646,7 @@ struct BellmanSolver {
           bool no_split = false;
           for (int p3 = 0; p3 < PATTERNS; ++p3) if (b3[p3].size() == b2[p2].size()) no_split = true;
           if (no_split) {
-            n2->children.push_back({static_cast<uint8_t>(p2), finish_residual(b2[p2], *a3_ptr, 3)});
+            n2->children.push_back({static_cast<uint8_t>(p2), finish_residual(b2[p2], *a3_ptr)});
             continue;
           }
           for (int p3 = 0; p3 < PATTERNS; ++p3) {
@@ -661,9 +655,9 @@ struct BellmanSolver {
               std::vector<int> allowed4;
               const std::string& gw3 = guesses[g3];
               for (int ag : *a3_ptr) if (hard_ok(guesses[ag], gw3, static_cast<uint8_t>(p3))) allowed4.push_back(ag);
-              n3->children.push_back({static_cast<uint8_t>(p3), finish_residual(b3[p3], allowed4, 4)});
+              n3->children.push_back({static_cast<uint8_t>(p3), finish_residual(b3[p3], allowed4)});
             } else {
-              n3->children.push_back({static_cast<uint8_t>(p3), finish_residual(b3[p3], *a3_ptr, 4)});
+              n3->children.push_back({static_cast<uint8_t>(p3), finish_residual(b3[p3], *a3_ptr)});
             }
           }
           n2->children.push_back({static_cast<uint8_t>(p2), std::move(n3)});
@@ -683,9 +677,9 @@ struct BellmanSolver {
             std::vector<int> a2;
             const std::string& gw1 = guesses[g1];
             for (int ag : all_guesses) if (hard_ok(guesses[ag], gw1, static_cast<uint8_t>(p1))) a2.push_back(ag);
-            root->children.push_back({static_cast<uint8_t>(p1), finish_residual(all_b1[p1], a2, 2)});
+            root->children.push_back({static_cast<uint8_t>(p1), finish_residual(all_b1[p1], a2)});
           } else {
-            root->children.push_back({static_cast<uint8_t>(p1), finish_residual(all_b1[p1], all_guesses, 2)});
+            root->children.push_back({static_cast<uint8_t>(p1), finish_residual(all_b1[p1], all_guesses)});
           }
         }
       }

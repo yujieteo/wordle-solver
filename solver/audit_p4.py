@@ -12,7 +12,6 @@ and independently verifies:
 """
 
 import json
-import math
 import pathlib
 import sys
 

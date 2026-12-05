@@ -6,9 +6,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <limits>
 #include <memory>
-#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -130,7 +128,6 @@ struct Solver {
   std::vector<std::string> guesses;
   std::vector<std::string> answers;
   std::vector<int> ans_to_guess;
-  std::vector<int> guess_to_ans;
   std::vector<uint8_t> table; // table[g * A + a]
   int G = 0;
   int A = 0;
@@ -154,7 +151,6 @@ struct Solver {
     for (int i = 0; i < G; ++i) gmap[guesses[i]] = i;
 
     ans_to_guess.resize(A, -1);
-    guess_to_ans.resize(G, -1);
     for (int a = 0; a < A; ++a) {
       auto it = gmap.find(answers[a]);
       if (it == gmap.end()) {
@@ -162,7 +158,6 @@ struct Solver {
         std::exit(1);
       }
       ans_to_guess[a] = it->second;
-      guess_to_ans[it->second] = a;
     }
 
     table.resize(static_cast<size_t>(G) * static_cast<size_t>(A));
@@ -203,12 +198,10 @@ struct Solver {
       const uint8_t* row = &table[static_cast<size_t>(g) * A];
       std::fill(std::begin(counts), std::end(counts), 0);
       int max_b = 0;
-      int non_empty = 0;
       int big_buckets = 0;
       for (int a : S) {
         uint8_t p = row[a];
         int c = ++counts[p];
-        if (c == 1) non_empty++;
         if (c == 2) big_buckets++;
         if (p != ALL_GREEN && c > max_b) max_b = c;
       }

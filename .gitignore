@@ -1,4 +1,6 @@
 solver/solver
+solver/bellman_p4
+solver/design_probes
 node_modules/
 .DS_Store
 dist/

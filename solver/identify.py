@@ -23,7 +23,6 @@ import math
 import pathlib
 import random
 import sys
-from collections import Counter
 
 DATA_DIR = pathlib.Path(__file__).resolve().parent.parent / "data"
 DICT_FILES = [
