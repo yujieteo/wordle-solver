@@ -376,7 +376,71 @@ struct BellmanSolver {
     return best_v;
   }
 
-  // Fast ranker for r=3 candidate ordering (so alpha-beta finds the true optimum on the first few guesses!)
+  std::vector<int> filter_hard_allowed(const std::vector<int>& allowed, int g, uint8_t pat) const {
+    std::vector<int> next_allowed;
+    next_allowed.reserve(allowed.size() / 3 + 16);
+    const std::string& gw = guesses[g];
+    for (int ag : allowed) {
+      if (hard_ok(guesses[ag], gw, pat)) next_allowed.push_back(ag);
+    }
+    return next_allowed;
+  }
+
+  bool partition_non_win(const std::vector<int>& S, int g, std::array<std::vector<int>, PATTERNS>& buckets) const {
+    const uint8_t* row = &table[static_cast<size_t>(g) * A];
+    for (int a : S) {
+      if (row[a] != ALL_GREEN) buckets[row[a]].push_back(a);
+    }
+    for (int p = 0; p < PATTERNS; ++p) {
+      if (buckets[p].size() == S.size()) return false;
+    }
+    return true;
+  }
+
+  double score_r3_candidate(const std::vector<int>& S, int g, int cnt[PATTERNS], uint8_t used[PATTERNS]) const {
+    const uint8_t* row = &table[static_cast<size_t>(g) * A];
+    const int n = static_cast<int>(S.size());
+    int n_used = 0, max_b = 0;
+    for (int a : S) {
+      uint8_t p = row[a];
+      if (!allow_lucky_hit && p == ALL_GREEN) continue;
+      if (cnt[p] == 0) used[n_used++] = p;
+      int c = ++cnt[p];
+      if (p != ALL_GREEN && c > max_b) max_b = c;
+    }
+    double sc = -1e9;
+    if (max_b < n && n_used > 0) {
+      if (alpha == 0.0) {
+        // Under uniform pattern, estimate sum_p est_r2(c) / n_used
+        double s = 0.0;
+        for (int i = 0; i < n_used; ++i) {
+          int c = cnt[used[i]];
+          if (c <= 2) s += 1.0;
+          else if (c <= 10) s += 0.96 - 0.008 * c;
+          else s += std::max(0.2, 0.90 - 0.08 * std::log2(static_cast<double>(c)));
+        }
+        sc = s / n_used;
+      } else if (alpha == -1.0) {
+        sc = -static_cast<double>(max_b);
+      } else {
+        // Power-law alpha > 0 or Top-3: reward high probability mass on small buckets (<= 15) + low max_b
+        double tot_w = 0.0, good_w = 0.0;
+        double eff_alpha = (alpha > 0.0) ? alpha : 2.0;
+        for (int i = 0; i < n_used; ++i) {
+          int c = cnt[used[i]];
+          double w = std::pow(static_cast<double>(c), eff_alpha);
+          tot_w += w;
+          double est = (c <= 2) ? 1.0 : (c <= 8 ? 0.985 : std::max(0.05, 1.0 - 0.012 * (c - 6)));
+          good_w += w * est;
+        }
+        sc = (tot_w > 0.0) ? (good_w / tot_w) : 0.0;
+      }
+    }
+    for (int i = 0; i < n_used; ++i) cnt[used[i]] = 0;
+    return sc;
+  }
+
+  // Fast ranker for r=3 candidate ordering (so alpha-beta finds the true optimum on the first few guesses)
   std::vector<int> rank_r3_candidates(const std::vector<int>& S, const std::vector<int>& allowed, int limit) const {
     if (limit <= 0 || limit >= static_cast<int>(allowed.size())) return allowed;
     int cnt[PATTERNS] = {0};
@@ -384,48 +448,9 @@ struct BellmanSolver {
     struct Cand { double sc; int g; };
     std::vector<Cand> cands;
     cands.reserve(allowed.size());
-    const int n = static_cast<int>(S.size());
 
     for (int g : allowed) {
-      const uint8_t* row = &table[static_cast<size_t>(g) * A];
-      int n_used = 0, max_b = 0;
-      for (int a : S) {
-        uint8_t p = row[a];
-        if (!allow_lucky_hit && p == ALL_GREEN) continue;
-        if (cnt[p] == 0) used[n_used++] = p;
-        int c = ++cnt[p];
-        if (p != ALL_GREEN && c > max_b) max_b = c;
-      }
-      double sc = -1e9;
-      if (max_b < n && n_used > 0) {
-        if (alpha == 0.0) {
-          // Under uniform pattern, estimate sum_p est_r2(c) / n_used
-          double s = 0.0;
-          for (int i = 0; i < n_used; ++i) {
-            int c = cnt[used[i]];
-            if (c <= 2) s += 1.0;
-            else if (c <= 10) s += 0.96 - 0.008 * c;
-            else s += std::max(0.2, 0.90 - 0.08 * std::log2(static_cast<double>(c)));
-          }
-          sc = s / n_used;
-        } else if (alpha == -1.0) {
-          sc = -static_cast<double>(max_b);
-        } else {
-          // Power-law alpha > 0 or Top-3: reward high probability mass on small buckets (<= 15) + low max_b
-          double tot_w = 0.0, good_w = 0.0;
-          double eff_alpha = (alpha > 0.0) ? alpha : 2.0;
-          for (int i = 0; i < n_used; ++i) {
-            int c = cnt[used[i]];
-            double w = std::pow(static_cast<double>(c), eff_alpha);
-            tot_w += w;
-            // Smooth proxy for V*(B, 2)
-            double est = (c <= 2) ? 1.0 : (c <= 8 ? 0.985 : std::max(0.05, 1.0 - 0.012 * (c - 6)));
-            good_w += w * est;
-          }
-          sc = (tot_w > 0.0) ? (good_w / tot_w) : 0.0;
-        }
-      }
-      for (int i = 0; i < n_used; ++i) cnt[used[i]] = 0;
+      double sc = score_r3_candidate(S, g, cnt, used);
       if (sc > -1e8) cands.push_back({sc, g});
     }
     auto cmp = [](const Cand& x, const Cand& y) { return x.sc > y.sc; };
@@ -440,8 +465,8 @@ struct BellmanSolver {
     return out;
   }
 
-  // Solve V(S, 3) with exact V*(B, 2) children and admissible alpha-beta pruning!
-  // If r3_beam == 0, scans ALL allowed guesses (provably exact V*(S, 3)!).
+  // Solve V(S, 3) with exact V*(B, 2) children and admissible alpha-beta pruning.
+  // If r3_beam == 0, scans ALL allowed guesses (provably exact V*(S, 3)).
   double solve_r3(const std::vector<int>& S,
                   const std::vector<int>& allowed,
                   int& best_g_out,
@@ -449,12 +474,9 @@ struct BellmanSolver {
     const int n = static_cast<int>(S.size());
     if (n <= 2) { best_g_out = ans_to_guess[S[0]]; return 1.0; }
 
-    // Fast check: if S is already solvable in 2 guesses with V*(S, 2) == 1.0, then V*(S, 3) == 1.0!
-    {
-      int g2 = -1;
-      double v2 = solve_r2(S, allowed, g2);
-      if (v2 >= 1.0 - 1e-12) { best_g_out = g2; return 1.0; }
-    }
+    // If S is already solvable in 2 guesses with V*(S, 2) == 1.0, then V*(S, 3) == 1.0
+    int g2 = -1;
+    if (solve_r2(S, allowed, g2) >= 1.0 - 1e-12) { best_g_out = g2; return 1.0; }
 
     auto cands = rank_r3_candidates(S, allowed, r3_beam);
     double best_v = cutoff;
@@ -466,11 +488,9 @@ struct BellmanSolver {
       bucket_probs(S, g, buckets, probs);
       if (probs.empty()) { best_g_out = g; return 1.0; }
 
-      // Admissible upper bound before any child solves
       double ub = 0.0;
       for (const auto& [p, pr] : probs) {
-        if (p == ALL_GREEN || buckets[p].size() <= 2) ub += pr;
-        else ub += pr * ub2_table[buckets[p].size()];
+        ub += (p == ALL_GREEN || buckets[p].size() <= 2) ? pr : (pr * ub2_table[buckets[p].size()]);
       }
       if (ub <= best_v + 1e-12) continue;
 
@@ -483,17 +503,10 @@ struct BellmanSolver {
         rem_ub -= p_ub;
         double cv = 1.0;
         if (p != ALL_GREEN && buckets[p].size() > 2) {
-          if (hard_mode) {
-            std::vector<int> next_allowed;
-            next_allowed.reserve(allowed.size() / 3 + 16);
-            const std::string& gw = guesses[g];
-            for (int ag : allowed) if (hard_ok(guesses[ag], gw, p)) next_allowed.push_back(ag);
-            int dummy = -1;
-            cv = solve_r2(buckets[p], next_allowed, dummy);
-          } else {
-            int dummy = -1;
-            cv = solve_r2(buckets[p], allowed, dummy);
-          }
+          std::vector<int> filtered;
+          const std::vector<int>& next_allowed = hard_mode ? (filtered = filter_hard_allowed(allowed, g, p)) : allowed;
+          int dummy = -1;
+          cv = solve_r2(buckets[p], next_allowed, dummy);
         }
         running += pr * cv;
         if (running + rem_ub <= best_v + 1e-12) {
@@ -513,8 +526,7 @@ struct BellmanSolver {
     return best_v;
   }
 
-  // Evaluate V(S_0, 4 | g1) for a specific opener g1 (returns exact P(<=4) of the solved tree)
-  // Also builds a complete 100%-coverage tree (finishing any depth>4 residual leaves cleanly).
+  // Finish any depth>4 residual bucket cleanly so the tree still covers 100% of words.
   std::unique_ptr<Node> finish_residual(const std::vector<int>& S, const std::vector<int>& allowed) const {
     auto node = std::make_unique<Node>();
     if (S.size() == 1) {
@@ -532,34 +544,59 @@ struct BellmanSolver {
       node->children.push_back({p1, std::move(leaf)});
       return node;
     }
-    // Pick best r2 splitter (or candidate in S if needed) to finish cleanly
     int best_g = -1;
     solve_r2(S, allowed, best_g);
-    // Ensure progress (max bucket < |S|)
-    const uint8_t* row = &table[static_cast<size_t>(best_g) * A];
     std::array<std::vector<int>, PATTERNS> b;
-    for (int a : S) if (row[a] != ALL_GREEN) b[row[a]].push_back(a);
-    bool no_split = false;
-    for (int p = 0; p < PATTERNS; ++p) if (b[p].size() == S.size()) no_split = true;
-    if (no_split) {
+    if (!partition_non_win(S, best_g, b)) {
       best_g = ans_to_guess[S[0]];
       for (auto& v : b) v.clear();
-      row = &table[static_cast<size_t>(best_g) * A];
-      for (int a : S) if (row[a] != ALL_GREEN) b[row[a]].push_back(a);
+      partition_non_win(S, best_g, b);
     }
     node->guess_idx = best_g;
     for (int p = 0; p < PATTERNS; ++p) {
       if (b[p].empty()) continue;
-      if (hard_mode) {
-        std::vector<int> na;
-        const std::string& gw = guesses[best_g];
-        for (int ag : allowed) if (hard_ok(guesses[ag], gw, static_cast<uint8_t>(p))) na.push_back(ag);
-        node->children.push_back({static_cast<uint8_t>(p), finish_residual(b[p], na)});
-      } else {
-        node->children.push_back({static_cast<uint8_t>(p), finish_residual(b[p], allowed)});
-      }
+      uint8_t pat = static_cast<uint8_t>(p);
+      std::vector<int> filtered;
+      const std::vector<int>& next_allowed = hard_mode ? (filtered = filter_hard_allowed(allowed, best_g, pat)) : allowed;
+      node->children.push_back({pat, finish_residual(b[p], next_allowed)});
     }
     return node;
+  }
+
+  std::unique_ptr<Node> build_depth3_node(const std::vector<int>& B2, const std::vector<int>& allowed3) const {
+    int g3 = -1;
+    solve_r2(B2, allowed3, g3);
+    std::array<std::vector<int>, PATTERNS> b3;
+    if (!partition_non_win(B2, g3, b3)) return finish_residual(B2, allowed3);
+    auto n3 = std::make_unique<Node>();
+    n3->guess_idx = g3;
+    for (int p3 = 0; p3 < PATTERNS; ++p3) {
+      if (b3[p3].empty()) continue;
+      uint8_t pat = static_cast<uint8_t>(p3);
+      std::vector<int> filtered;
+      const std::vector<int>& allowed4 = hard_mode ? (filtered = filter_hard_allowed(allowed3, g3, pat)) : allowed3;
+      n3->children.push_back({pat, finish_residual(b3[p3], allowed4)});
+    }
+    return n3;
+  }
+
+  std::unique_ptr<Node> build_depth2_node(const std::vector<int>& B1, const std::vector<int>& allowed2, int g2) const {
+    auto n2 = std::make_unique<Node>();
+    n2->guess_idx = g2;
+    std::array<std::vector<int>, PATTERNS> b2;
+    partition_non_win(B1, g2, b2);
+    for (int p2 = 0; p2 < PATTERNS; ++p2) {
+      if (b2[p2].empty()) continue;
+      uint8_t pat = static_cast<uint8_t>(p2);
+      if (b2[p2].size() <= 2) {
+        n2->children.push_back({pat, finish_residual(b2[p2], allowed2)});
+        continue;
+      }
+      std::vector<int> filtered;
+      const std::vector<int>& allowed3 = hard_mode ? (filtered = filter_hard_allowed(allowed2, g2, pat)) : allowed2;
+      n2->children.push_back({pat, build_depth3_node(b2[p2], allowed3)});
+    }
+    return n2;
   }
 
   double solve_opener_r4(const std::vector<int>& all_ans,
@@ -571,24 +608,13 @@ struct BellmanSolver {
     std::vector<std::pair<uint8_t, double>> probs1;
     bucket_probs(all_ans, g1, b1, probs1);
 
-    // Also collect ALL non-winning buckets if building a 100%-coverage tree
     std::array<std::vector<int>, PATTERNS> all_b1;
-    if (out_tree) {
-      const uint8_t* row1 = &table[static_cast<size_t>(g1) * A];
-      for (int a : all_ans) if (row1[a] != ALL_GREEN) all_b1[row1[a]].push_back(a);
-    }
-
-    std::unique_ptr<Node> root;
-    if (out_tree) {
-      root = std::make_unique<Node>();
-      root->guess_idx = g1;
-    }
+    if (out_tree) partition_non_win(all_ans, g1, all_b1);
 
     double total_p4 = 0.0;
     double ub_extra = 0.0;
-
-    // Solve every weighted bucket at Turn 2 (r=3)
     std::unordered_map<uint8_t, std::unique_ptr<Node>> built_children;
+
     for (const auto& [p1, pr1] : probs1) {
       if (p1 == ALL_GREEN) {
         total_p4 += pr1;
@@ -600,93 +626,41 @@ struct BellmanSolver {
         if (out_tree) built_children[p1] = finish_residual(B1, all_guesses);
         continue;
       }
-      std::vector<int> allowed2;
-      const std::vector<int>* a2_ptr = &all_guesses;
-      if (hard_mode) {
-        allowed2.reserve(all_guesses.size() / 3 + 16);
-        const std::string& gw1 = guesses[g1];
-        for (int ag : all_guesses) if (hard_ok(guesses[ag], gw1, p1)) allowed2.push_back(ag);
-        a2_ptr = &allowed2;
-      }
+      std::vector<int> filtered;
+      const std::vector<int>& allowed2 = hard_mode ? (filtered = filter_hard_allowed(all_guesses, g1, p1)) : all_guesses;
       int g2 = -1;
-      double v3 = solve_r3(B1, *a2_ptr, g2, 0.0);
+      double v3 = solve_r3(B1, allowed2, g2, 0.0);
       total_p4 += pr1 * v3;
-      if (r3_beam > 0 && v3 < 1.0 - 1e-12) {
-        ub_extra += pr1 * (1.0 - v3);
-      }
-
-      if (out_tree) {
-        auto n2 = std::make_unique<Node>();
-        n2->guess_idx = g2;
-        const uint8_t* row2 = &table[static_cast<size_t>(g2) * A];
-        std::array<std::vector<int>, PATTERNS> b2;
-        for (int a : B1) if (row2[a] != ALL_GREEN) b2[row2[a]].push_back(a);
-        for (int p2 = 0; p2 < PATTERNS; ++p2) {
-          if (b2[p2].empty()) continue;
-          if (b2[p2].size() <= 2) {
-            n2->children.push_back({static_cast<uint8_t>(p2), finish_residual(b2[p2], *a2_ptr)});
-            continue;
-          }
-          std::vector<int> allowed3;
-          const std::vector<int>* a3_ptr = a2_ptr;
-          if (hard_mode) {
-            allowed3.reserve(a2_ptr->size() / 3 + 16);
-            const std::string& gw2 = guesses[g2];
-            for (int ag : *a2_ptr) if (hard_ok(guesses[ag], gw2, static_cast<uint8_t>(p2))) allowed3.push_back(ag);
-            a3_ptr = &allowed3;
-          }
-          int g3 = -1;
-          solve_r2(b2[p2], *a3_ptr, g3);
-          auto n3 = std::make_unique<Node>();
-          n3->guess_idx = g3;
-          const uint8_t* row3 = &table[static_cast<size_t>(g3) * A];
-          std::array<std::vector<int>, PATTERNS> b3;
-          for (int a : b2[p2]) if (row3[a] != ALL_GREEN) b3[row3[a]].push_back(a);
-          // Ensure progress on g3
-          bool no_split = false;
-          for (int p3 = 0; p3 < PATTERNS; ++p3) if (b3[p3].size() == b2[p2].size()) no_split = true;
-          if (no_split) {
-            n2->children.push_back({static_cast<uint8_t>(p2), finish_residual(b2[p2], *a3_ptr)});
-            continue;
-          }
-          for (int p3 = 0; p3 < PATTERNS; ++p3) {
-            if (b3[p3].empty()) continue;
-            if (hard_mode) {
-              std::vector<int> allowed4;
-              const std::string& gw3 = guesses[g3];
-              for (int ag : *a3_ptr) if (hard_ok(guesses[ag], gw3, static_cast<uint8_t>(p3))) allowed4.push_back(ag);
-              n3->children.push_back({static_cast<uint8_t>(p3), finish_residual(b3[p3], allowed4)});
-            } else {
-              n3->children.push_back({static_cast<uint8_t>(p3), finish_residual(b3[p3], *a3_ptr)});
-            }
-          }
-          n2->children.push_back({static_cast<uint8_t>(p2), std::move(n3)});
-        }
-        built_children[p1] = std::move(n2);
-      }
+      if (r3_beam > 0 && v3 < 1.0 - 1e-12) ub_extra += pr1 * (1.0 - v3);
+      if (out_tree) built_children[p1] = build_depth2_node(B1, allowed2, g2);
     }
 
     if (out_tree) {
+      auto root = std::make_unique<Node>();
+      root->guess_idx = g1;
       for (int p1 = 0; p1 < PATTERNS; ++p1) {
         if (all_b1[p1].empty()) continue;
-        auto it = built_children.find(static_cast<uint8_t>(p1));
+        uint8_t pat = static_cast<uint8_t>(p1);
+        auto it = built_children.find(pat);
         if (it != built_children.end()) {
-          root->children.push_back({static_cast<uint8_t>(p1), std::move(it->second)});
-        } else {
-          if (hard_mode) {
-            std::vector<int> a2;
-            const std::string& gw1 = guesses[g1];
-            for (int ag : all_guesses) if (hard_ok(guesses[ag], gw1, static_cast<uint8_t>(p1))) a2.push_back(ag);
-            root->children.push_back({static_cast<uint8_t>(p1), finish_residual(all_b1[p1], a2)});
-          } else {
-            root->children.push_back({static_cast<uint8_t>(p1), finish_residual(all_b1[p1], all_guesses)});
-          }
+          root->children.push_back({pat, std::move(it->second)});
+          continue;
         }
+        std::vector<int> filtered;
+        const std::vector<int>& allowed2 = hard_mode ? (filtered = filter_hard_allowed(all_guesses, g1, pat)) : all_guesses;
+        root->children.push_back({pat, finish_residual(all_b1[p1], allowed2)});
       }
       *out_tree = std::move(root);
     }
     if (out_unsolved_ub) *out_unsolved_ub = total_p4 + ub_extra;
     return total_p4;
+  }
+
+  static const Node* find_child(const Node* node, uint8_t pat) {
+    for (const auto& kv : node->children) {
+      if (kv.first == pat) return kv.second.get();
+    }
+    return nullptr;
   }
 
   void write_tree_json(std::ostream& os, const Node* node) const {
@@ -714,12 +688,8 @@ struct BellmanSolver {
         d++;
         uint8_t p = table[static_cast<size_t>(cur->guess_idx) * A + a];
         if (p == ALL_GREEN) break;
-        const Node* nxt = nullptr;
-        for (const auto& kv : cur->children) {
-          if (kv.first == p) { nxt = kv.second.get(); break; }
-        }
-        if (!nxt) { std::cerr << "Tree missing branch for " << answers[a] << "\n"; std::exit(3); }
-        cur = nxt;
+        cur = find_child(cur, p);
+        if (!cur) { std::cerr << "Tree missing branch for " << answers[a] << "\n"; std::exit(3); }
       }
       if (d > max_d) max_d = d;
       if (static_cast<int>(counts.size()) < d) counts.resize(d, 0);
