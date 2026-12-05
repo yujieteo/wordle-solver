@@ -177,151 +177,207 @@ struct Solver {
     return false;
   }
 
+  struct Cand {
+    int max_b;
+    double score;
+    int g;
+  };
+
+  std::unique_ptr<TreeNode> make_leaf(int ans_idx) const {
+    auto node = std::make_unique<TreeNode>();
+    node->guess_idx = ans_to_guess[ans_idx];
+    node->is_leaf = true;
+    return node;
+  }
+
+  std::unique_ptr<TreeNode> make_pair_node(const std::vector<int>& S) const {
+    int g0 = ans_to_guess[S[0]];
+    uint8_t p1 = table[static_cast<size_t>(g0) * A + S[1]];
+    auto node = std::make_unique<TreeNode>();
+    node->guess_idx = g0;
+    node->children.push_back({p1, make_leaf(S[1])});
+    return node;
+  }
+
+  static void sort_children(TreeNode& node) {
+    std::sort(node.children.begin(), node.children.end(),
+              [](const auto& x, const auto& y) { return x.first < y.first; });
+  }
+
+  std::vector<int> filter_hard_allowed(const std::vector<int>& allowed, int g, uint8_t pat) const {
+    std::vector<int> next_allowed;
+    next_allowed.reserve(allowed.size() / 3 + 16);
+    const std::string& gw = guesses[g];
+    for (int ag : allowed) {
+      if (hard_compatible(guesses[ag], gw, pat)) next_allowed.push_back(ag);
+    }
+    return next_allowed;
+  }
+
+  bool try_build_perfect_split(const std::vector<int>& S,
+                               int g,
+                               bool skip_all_green,
+                               uint8_t seen[PATTERNS],
+                               std::unique_ptr<TreeNode>& out_node) const {
+    const uint8_t* row = &table[static_cast<size_t>(g) * A];
+    std::fill(seen, seen + PATTERNS, 0);
+    for (int a : S) {
+      uint8_t p = row[a];
+      if (skip_all_green && p == ALL_GREEN) continue;
+      if (seen[p]) return false;
+      seen[p] = 1;
+    }
+    out_node = std::make_unique<TreeNode>();
+    out_node->guess_idx = g;
+    for (int a : S) {
+      uint8_t p = row[a];
+      if (skip_all_green && p == ALL_GREEN) continue;
+      out_node->children.push_back({p, make_leaf(a)});
+    }
+    sort_children(*out_node);
+    return true;
+  }
+
+  bool score_candidate(const std::vector<int>& S,
+                       int g,
+                       const std::vector<uint8_t>& in_S,
+                       int counts[PATTERNS],
+                       double inv_n,
+                       Cand& out) const {
+    const int n = static_cast<int>(S.size());
+    const uint8_t* row = &table[static_cast<size_t>(g) * A];
+    std::fill(counts, counts + PATTERNS, 0);
+    int max_b = 0;
+    int big_buckets = 0;
+    for (int a : S) {
+      uint8_t p = row[a];
+      int c = ++counts[p];
+      if (c == 2) big_buckets++;
+      if (p != ALL_GREEN && c > max_b) max_b = c;
+    }
+    if (max_b == n) return false;
+
+    if (stoch_model == StochModel::UniformPat) {
+      int nw = 0;
+      double est = 0.0;
+      for (int a : S) {
+        uint8_t p = row[a];
+        if (p == ALL_GREEN || counts[p] <= 0) continue;
+        int c = counts[p];
+        nw++;
+        if (c == 1) est += 1.0;
+        else if (c == 2) est += 2.0;
+        else est += 2.15 + 0.06 * std::log2(static_cast<double>(c));
+        counts[p] = -c;
+      }
+      if (nw == 0) return false;
+      // Negate expected remaining guesses so higher score = better; tiny tie-break on more patterns
+      double s = -(est / static_cast<double>(nw)) + 1e-5 * std::log2(static_cast<double>(nw + 1));
+      out = {0, s, g};
+      return true;
+    }
+
+    if (stoch_model == StochModel::Weighted) {
+      double ent = 0.0, wsum = 0.0, num = 0.0;
+      for (int a : S) {
+        uint8_t p = row[a];
+        int c = counts[p];
+        if (c <= 0) continue;
+        double pr = c * inv_n;
+        ent -= pr * std::log2(pr);
+        if (p != ALL_GREEN) {
+          double w = static_cast<double>(c) * static_cast<double>(c);
+          wsum += w;
+          double rem = (c == 1) ? 1.0 : (c == 2 ? 2.0 : 1.0 + 0.36 * std::log2(static_cast<double>(c)));
+          num += w * rem;
+        }
+        counts[p] = -c;
+      }
+      double bonus = in_S[g] ? (1.0 * inv_n) : 0.0;
+      // Blend entropy (for deep-tree balance) with 1-step |B|^2 cost (for crushing largest buckets)
+      double b2_pen = (wsum > 0.0) ? (0.8 * (num / wsum)) : 0.0;
+      out = {0, ent + bonus - b2_pen, g};
+      return true;
+    }
+
+    double ent = 0.0;
+    for (int a : S) {
+      uint8_t p = row[a];
+      int c = counts[p];
+      if (c <= 0) continue;
+      double pr = c * inv_n;
+      ent -= pr * std::log2(pr);
+      counts[p] = -c;
+    }
+    double bonus = in_S[g] ? (1.0 * inv_n) : 0.0;
+    if (objective == Objective::Minimax) {
+      // Primary: minimize max_b; secondary: maximize entropy + answer bonus - big_buckets penalty
+      out = {max_b, ent + bonus - 0.015 * big_buckets, g};
+    } else {
+      double max_pen = (objective == Objective::Few5) ? (0.04 * std::log2(static_cast<double>(std::max(1, max_b)))) : 0.0;
+      out = {0, ent + bonus - max_pen, g};
+    }
+    return true;
+  }
+
+  std::vector<int> select_minimax_candidates(std::vector<Cand>& cands, int limit) const {
+    int half = std::max(1, limit / 2);
+    auto cmp_maxb = [](const Cand& x, const Cand& y) {
+      if (x.max_b != y.max_b) return x.max_b < y.max_b;
+      return x.score > y.score;
+    };
+    auto cmp_ent = [](const Cand& x, const Cand& y) { return x.score > y.score; };
+
+    std::vector<Cand> by_ent = cands;
+    if (static_cast<int>(cands.size()) > half) {
+      std::nth_element(cands.begin(), cands.begin() + half, cands.end(), cmp_maxb);
+      cands.resize(half);
+    }
+    std::sort(cands.begin(), cands.end(), cmp_maxb);
+
+    if (static_cast<int>(by_ent.size()) > limit) {
+      std::nth_element(by_ent.begin(), by_ent.begin() + limit, by_ent.end(), cmp_ent);
+      by_ent.resize(limit);
+    }
+    std::sort(by_ent.begin(), by_ent.end(), cmp_ent);
+
+    std::vector<int> out;
+    out.reserve(limit);
+    std::vector<uint8_t> added(G, 0);
+    // Interleave entropy-best and minimax-best so both are explored early for tight alpha-beta
+    size_t ie = 0, im = 0;
+    auto push_unique = [&](int g) {
+      if (!added[g]) {
+        added[g] = 1;
+        out.push_back(g);
+      }
+    };
+    while (static_cast<int>(out.size()) < limit && (ie < by_ent.size() || im < cands.size())) {
+      if (ie < by_ent.size()) push_unique(by_ent[ie++].g);
+      if (static_cast<int>(out.size()) < limit && im < cands.size()) push_unique(cands[im++].g);
+    }
+    return out;
+  }
+
   // Candidate ranker: entropy-based for Avg/Few5, minimax (smallest max-bucket) for Minimax
   std::vector<int> rank_candidates(const std::vector<int>& S, const std::vector<int>& allowed, int limit) const {
     const int n = static_cast<int>(S.size());
     std::vector<uint8_t> in_S(G, 0);
     for (int a : S) in_S[ans_to_guess[a]] = 1;
 
-    struct Cand {
-      int max_b;
-      double score;
-      int g;
-    };
     std::vector<Cand> cands;
     cands.reserve(allowed.size());
-
     int counts[PATTERNS];
     const double inv_n = 1.0 / static_cast<double>(n);
 
     for (int g : allowed) {
-      const uint8_t* row = &table[static_cast<size_t>(g) * A];
-      std::fill(std::begin(counts), std::end(counts), 0);
-      int max_b = 0;
-      int big_buckets = 0;
-      for (int a : S) {
-        uint8_t p = row[a];
-        int c = ++counts[p];
-        if (c == 2) big_buckets++;
-        if (p != ALL_GREEN && c > max_b) max_b = c;
-      }
-      if (max_b == n) continue;
-
-      if (stoch_model == StochModel::UniformPat) {
-        int nw = 0;
-        double est = 0.0;
-        for (int a : S) {
-          uint8_t p = row[a];
-          if (p == ALL_GREEN) continue;
-          int c = counts[p];
-          if (c > 0) {
-            nw++;
-            if (c == 1) est += 1.0;
-            else if (c == 2) est += 2.0;
-            else est += 2.15 + 0.06 * std::log2(static_cast<double>(c));
-            counts[p] = -c;
-          }
-        }
-        if (nw == 0) continue;
-        // Negate expected remaining guesses so higher score = better; tiny tie-break on more patterns
-        double s = -(est / static_cast<double>(nw)) + 1e-5 * std::log2(static_cast<double>(nw + 1));
-        cands.push_back({0, s, g});
-        continue;
-      }
-
-      if (stoch_model == StochModel::Weighted) {
-        double ent = 0.0, wsum = 0.0, num = 0.0;
-        for (int a : S) {
-          uint8_t p = row[a];
-          int c = counts[p];
-          if (c > 0) {
-            double pr = c * inv_n;
-            ent -= pr * std::log2(pr);
-            if (p != ALL_GREEN) {
-              double w = static_cast<double>(c) * static_cast<double>(c);
-              wsum += w;
-              double rem = (c == 1) ? 1.0 : (c == 2 ? 2.0 : 1.0 + 0.36 * std::log2(static_cast<double>(c)));
-              num += w * rem;
-            }
-            counts[p] = -c;
-          }
-        }
-        double bonus = in_S[g] ? (1.0 * inv_n) : 0.0;
-        // Blend entropy (for deep-tree balance) with 1-step |B|^2 cost (for crushing largest buckets)
-        double b2_pen = (wsum > 0.0) ? (0.8 * (num / wsum)) : 0.0;
-        cands.push_back({0, ent + bonus - b2_pen, g});
-        continue;
-      }
-
-      double ent = 0.0;
-      for (int a : S) {
-        uint8_t p = row[a];
-        int c = counts[p];
-        if (c > 0) {
-          double pr = c * inv_n;
-          ent -= pr * std::log2(pr);
-          counts[p] = -c;
-        }
-      }
-      double bonus = in_S[g] ? (1.0 * inv_n) : 0.0;
-      if (objective == Objective::Minimax) {
-        // Primary: minimize max_b; secondary: maximize entropy + answer bonus - big_buckets penalty
-        double s = ent + bonus - 0.015 * big_buckets;
-        cands.push_back({max_b, s, g});
-      } else {
-        double max_pen = (objective == Objective::Few5) ? (0.04 * std::log2(static_cast<double>(std::max(1, max_b)))) : 0.0;
-        cands.push_back({0, ent + bonus - max_pen, g});
-      }
+      Cand cand;
+      if (score_candidate(S, g, in_S, counts, inv_n, cand)) cands.push_back(cand);
     }
 
-    if (objective == Objective::Minimax) {
-      int half = std::max(1, limit / 2);
-      auto cmp_maxb = [](const Cand& x, const Cand& y) {
-        if (x.max_b != y.max_b) return x.max_b < y.max_b;
-        return x.score > y.score;
-      };
-      auto cmp_ent = [](const Cand& x, const Cand& y) {
-        return x.score > y.score;
-      };
-      std::vector<Cand> by_ent = cands;
-      if (static_cast<int>(cands.size()) > half) {
-        std::nth_element(cands.begin(), cands.begin() + half, cands.end(), cmp_maxb);
-        cands.resize(half);
-      }
-      std::sort(cands.begin(), cands.end(), cmp_maxb);
-
-      if (static_cast<int>(by_ent.size()) > limit) {
-        std::nth_element(by_ent.begin(), by_ent.begin() + limit, by_ent.end(), cmp_ent);
-        by_ent.resize(limit);
-      }
-      std::sort(by_ent.begin(), by_ent.end(), cmp_ent);
-
-      std::vector<int> out;
-      out.reserve(limit);
-      std::vector<uint8_t> added(G, 0);
-      // Interleave entropy-best and minimax-best so both are explored early for tight alpha-beta!
-      size_t ie = 0, im = 0;
-      while (static_cast<int>(out.size()) < limit && (ie < by_ent.size() || im < cands.size())) {
-        if (ie < by_ent.size()) {
-          int g = by_ent[ie++].g;
-          if (!added[g]) {
-            added[g] = 1;
-            out.push_back(g);
-          }
-        }
-        if (static_cast<int>(out.size()) < limit && im < cands.size()) {
-          int g = cands[im++].g;
-          if (!added[g]) {
-            added[g] = 1;
-            out.push_back(g);
-          }
-        }
-      }
-      return out;
-    }
+    if (objective == Objective::Minimax) return select_minimax_candidates(cands, limit);
 
     auto cmp = [](const Cand& x, const Cand& y) { return x.score > y.score; };
-
     if (static_cast<int>(cands.size()) > limit) {
       std::nth_element(cands.begin(), cands.begin() + limit, cands.end(), cmp);
       cands.resize(limit);
@@ -357,6 +413,77 @@ struct Solver {
     return c;
   }
 
+  bool try_perfect_split_solve(const std::vector<int>& S,
+                               const std::vector<int>& allowed,
+                               int depth,
+                               int rem_depth,
+                               std::unique_ptr<TreeNode>& out_node,
+                               ScoreCost& cost_out) const {
+    const int n = static_cast<int>(S.size());
+    uint8_t seen[PATTERNS];
+    for (int a_cand : S) {
+      int g = ans_to_guess[a_cand];
+      std::unique_ptr<TreeNode> candidate_node;
+      if (!try_build_perfect_split(S, g, true, seen, candidate_node)) continue;
+      ScoreCost c;
+      c.total = 2 * n - 1;
+      if (depth > max_depth) c.fail = n;
+      else if (depth + 1 > max_depth) c.fail = n - 1;
+      if (counts_as_worst(depth)) c.worst += 1;
+      if (counts_as_worst(depth + 1)) c.worst += (n - 1);
+      if (strict_depth && c.fail > 0) {
+        cost_out = INF_COST;
+        return true;
+      }
+      out_node = std::move(candidate_node);
+      cost_out = c;
+      return true;
+    }
+
+    // When rem_depth == 2 (strict) or n <= 16, check all allowed guesses for an exact 2-step split.
+    if (!((strict_depth && rem_depth == 2) || n <= 16)) return false;
+    for (int g : allowed) {
+      std::unique_ptr<TreeNode> candidate_node;
+      if (!try_build_perfect_split(S, g, false, seen, candidate_node)) continue;
+      ScoreCost c;
+      c.total = 2 * n;
+      if (depth + 1 > max_depth) c.fail = n;
+      if (counts_as_worst(depth + 1)) c.worst += n;
+      if (strict_depth && c.fail > 0) {
+        cost_out = INF_COST;
+        return true;
+      }
+      out_node = std::move(candidate_node);
+      cost_out = c;
+      return true;
+    }
+    // If strict_depth and rem_depth == 2 and no allowed guess splits S completely, S is provably unsolvable in 2.
+    if (strict_depth && rem_depth == 2) {
+      cost_out = INF_COST;
+      return true;
+    }
+    return false;
+  }
+
+  static bool compute_child_alpha(const ScoreCost& best,
+                                  const ScoreCost& running,
+                                  const ScoreCost& remaining_lb,
+                                  ScoreCost& child_alpha) {
+    child_alpha.fail = best.fail - running.fail - remaining_lb.fail;
+    child_alpha.worst = best.worst - running.worst - remaining_lb.worst;
+    child_alpha.total = best.total - running.total - remaining_lb.total;
+    if (child_alpha.fail > 0) {
+      child_alpha.worst = 1000000000LL;
+      child_alpha.total = 1000000000LL;
+      return true;
+    }
+    if (child_alpha.worst > 0) {
+      child_alpha.total = 1000000000LL;
+      return true;
+    }
+    return !(child_alpha.fail < 0 || child_alpha.worst < 0 || child_alpha.total <= 0);
+  }
+
   ScoreCost solve(const std::vector<int>& S,
                   const std::vector<int>& allowed,
                   int depth,
@@ -368,22 +495,18 @@ struct Solver {
 
     if (strict_depth && rem_depth <= 0) return INF_COST;
 
-    // Base case: 1 word left
     if (n == 1) {
       ScoreCost c;
       c.total = 1;
       if (depth > max_depth) c.fail = 1;
       if (counts_as_worst(depth)) c.worst = 1;
       if (strict_depth && c.fail > 0) return INF_COST;
-      out_node = std::make_unique<TreeNode>();
-      out_node->guess_idx = ans_to_guess[S[0]];
-      out_node->is_leaf = true;
+      out_node = make_leaf(S[0]);
       return c;
     }
 
     if (strict_depth && rem_depth == 1) return INF_COST;
 
-    // Base case: 2 words left (unless forced_guess is set at root)
     if (n == 2 && forced_guess < 0) {
       ScoreCost c;
       c.total = 3;
@@ -392,97 +515,16 @@ struct Solver {
       if (counts_as_worst(depth)) c.worst += 1;
       if (counts_as_worst(depth + 1)) c.worst += 1;
       if (strict_depth && c.fail > 0) return INF_COST;
-
-      int g0 = ans_to_guess[S[0]];
-      int g1 = ans_to_guess[S[1]];
-      uint8_t p1 = table[static_cast<size_t>(g0) * A + S[1]];
-      out_node = std::make_unique<TreeNode>();
-      out_node->guess_idx = g0;
-      auto leaf1 = std::make_unique<TreeNode>();
-      leaf1->guess_idx = g1;
-      leaf1->is_leaf = true;
-      out_node->children.push_back({p1, std::move(leaf1)});
+      out_node = make_pair_node(S);
       return c;
     }
 
     if (depth > 16) return INF_COST;
 
-    // Exact perfect-split check (solves S in <= 2 guesses -> guaranteed optimal for depth <= 2!)
     if (forced_guess < 0) {
-      uint8_t seen[PATTERNS];
-      for (int a_cand : S) {
-        int g = ans_to_guess[a_cand];
-        const uint8_t* row = &table[static_cast<size_t>(g) * A];
-        std::fill(std::begin(seen), std::end(seen), 0);
-        bool perfect = true;
-        for (int a : S) {
-          uint8_t p = row[a];
-          if (seen[p]) {
-            perfect = false;
-            break;
-          }
-          seen[p] = 1;
-        }
-        if (perfect) {
-          ScoreCost c;
-          c.total = 2 * n - 1;
-          if (depth > max_depth) c.fail = n;
-          else if (depth + 1 > max_depth) c.fail = n - 1;
-          if (counts_as_worst(depth)) c.worst += 1;
-          if (counts_as_worst(depth + 1)) c.worst += (n - 1);
-          if (strict_depth && c.fail > 0) return INF_COST;
-          out_node = std::make_unique<TreeNode>();
-          out_node->guess_idx = g;
-          for (int a : S) {
-            uint8_t p = row[a];
-            if (p == ALL_GREEN) continue;
-            auto leaf = std::make_unique<TreeNode>();
-            leaf->guess_idx = ans_to_guess[a];
-            leaf->is_leaf = true;
-            out_node->children.push_back({p, std::move(leaf)});
-          }
-          std::sort(out_node->children.begin(), out_node->children.end(),
-                    [](const auto& x, const auto& y) { return x.first < y.first; });
-          return c;
-        }
-      }
-
-      // When rem_depth == 2 (strict) OR n <= 20, check ALL allowed guesses for an exact 2-step split!
-      if ((strict_depth && rem_depth == 2) || n <= 16) {
-        for (int g : allowed) {
-          const uint8_t* row = &table[static_cast<size_t>(g) * A];
-          std::fill(std::begin(seen), std::end(seen), 0);
-          bool perfect = true;
-          for (int a : S) {
-            uint8_t p = row[a];
-            if (seen[p]) {
-              perfect = false;
-              break;
-            }
-            seen[p] = 1;
-          }
-          if (perfect) {
-            ScoreCost c;
-            c.total = 2 * n;
-            if (depth + 1 > max_depth) c.fail = n;
-            if (counts_as_worst(depth + 1)) c.worst += n;
-            if (strict_depth && c.fail > 0) return INF_COST;
-            out_node = std::make_unique<TreeNode>();
-            out_node->guess_idx = g;
-            for (int a : S) {
-              uint8_t p = row[a];
-              auto leaf = std::make_unique<TreeNode>();
-              leaf->guess_idx = ans_to_guess[a];
-              leaf->is_leaf = true;
-              out_node->children.push_back({p, std::move(leaf)});
-            }
-            std::sort(out_node->children.begin(), out_node->children.end(),
-                      [](const auto& x, const auto& y) { return x.first < y.first; });
-            return c;
-          }
-        }
-        // If strict_depth and rem_depth == 2 and NO allowed guess splits S completely, S is provably UNSOLVABLE in 2!
-        if (strict_depth && rem_depth == 2) return INF_COST;
+      ScoreCost exact_cost;
+      if (try_perfect_split_solve(S, allowed, depth, rem_depth, out_node, exact_cost)) {
+        return exact_cost;
       }
     }
 
@@ -536,17 +578,13 @@ struct Solver {
       if (strict_depth && lb_sum.fail > 0) continue;
       if (!(lb_sum < best)) continue;
 
-      // Process largest buckets FIRST (instant fail-fast in minimax!)
+      // Process largest buckets first for immediate fail-fast pruning in minimax
       std::sort(active_pats.begin(), active_pats.end(), [&](uint8_t a, uint8_t b) {
         return buckets[a].size() > buckets[b].size();
       });
 
       ScoreCost running = base;
-      ScoreCost remaining_lb = lb_sum;
-      remaining_lb.fail -= base.fail;
-      remaining_lb.worst -= base.worst;
-      remaining_lb.total -= base.total;
-
+      ScoreCost remaining_lb = {lb_sum.fail - base.fail, lb_sum.worst - base.worst, lb_sum.total - base.total};
       auto node = std::make_unique<TreeNode>();
       node->guess_idx = g;
       bool pruned = false;
@@ -559,39 +597,23 @@ struct Solver {
         remaining_lb.total -= b_lb.total;
 
         ScoreCost child_alpha;
-        child_alpha.fail = best.fail - running.fail - remaining_lb.fail;
-        child_alpha.worst = best.worst - running.worst - remaining_lb.worst;
-        child_alpha.total = best.total - running.total - remaining_lb.total;
-        if (child_alpha.fail > 0) {
-          child_alpha.worst = 1000000000LL;
-          child_alpha.total = 1000000000LL;
-        } else if (child_alpha.worst > 0) {
-          child_alpha.total = 1000000000LL;
-        } else if (child_alpha.fail < 0 || child_alpha.worst < 0 || child_alpha.total <= 0) {
+        if (!compute_child_alpha(best, running, remaining_lb, child_alpha)) {
           pruned = true;
           break;
         }
 
-        std::vector<int> next_allowed;
-        const std::vector<int>* next_allowed_ptr = &allowed;
-        if (hard_mode) {
-          next_allowed.reserve(allowed.size() / 3 + 16);
-          const std::string& gw = guesses[g];
-          for (int ag : allowed) {
-            if (hard_compatible(guesses[ag], gw, p)) next_allowed.push_back(ag);
-          }
-          next_allowed_ptr = &next_allowed;
-        }
+        std::vector<int> filtered_allowed;
+        const std::vector<int>& next_allowed =
+            hard_mode ? (filtered_allowed = filter_hard_allowed(allowed, g, p)) : allowed;
 
         std::unique_ptr<TreeNode> child_node;
-        ScoreCost child_cost = solve(buckets[p], *next_allowed_ptr, depth + 1, child_alpha, child_node);
+        ScoreCost child_cost = solve(buckets[p], next_allowed, depth + 1, child_alpha, child_node);
         if (child_cost.fail >= INF_COST.fail || (strict_depth && child_cost.fail > 0)) {
           pruned = true;
           break;
         }
         running = running + child_cost;
-        ScoreCost optimistic = running + remaining_lb;
-        if (!(optimistic < best)) {
+        if (!((running + remaining_lb) < best)) {
           pruned = true;
           break;
         }
@@ -600,18 +622,81 @@ struct Solver {
 
       if (!pruned && running < best) {
         best = running;
-        std::sort(node->children.begin(), node->children.end(),
-                  [](const auto& x, const auto& y) { return x.first < y.first; });
+        sort_children(*node);
         best_node = std::move(node);
-        if (fast_feasible && strict_depth && best.fail == 0) {
-          break;
-        }
+        if (fast_feasible && strict_depth && best.fail == 0) break;
       }
     }
 
     if (!best_node) return INF_COST;
     out_node = std::move(best_node);
     return best;
+  }
+
+  std::vector<std::pair<uint8_t, double>> compute_stochastic_weights(
+      const std::array<std::vector<int>, PATTERNS>& buckets,
+      const std::vector<uint8_t>& non_win) const {
+    std::vector<std::pair<uint8_t, double>> weighted;
+    if (stoch_model == StochModel::Greedy) {
+      size_t max_sz = buckets[non_win[0]].size();
+      size_t ties = 0;
+      while (ties < non_win.size() && buckets[non_win[ties]].size() == max_sz) ties++;
+      double w = 1.0 / static_cast<double>(ties);
+      for (size_t i = 0; i < ties; ++i) weighted.push_back({non_win[i], w});
+      return weighted;
+    }
+    if (stoch_model == StochModel::Top3) {
+      size_t k3 = std::min<size_t>(3, non_win.size());
+      double w = 1.0 / static_cast<double>(k3);
+      for (size_t i = 0; i < k3; ++i) weighted.push_back({non_win[i], w});
+      return weighted;
+    }
+    if (stoch_model == StochModel::UniformPat) {
+      double w = 1.0 / static_cast<double>(non_win.size());
+      for (uint8_t p : non_win) weighted.push_back({p, w});
+      return weighted;
+    }
+    double sum_w = 0.0;
+    for (uint8_t p : non_win) {
+      double sz = static_cast<double>(buckets[p].size());
+      sum_w += sz * sz;
+    }
+    for (uint8_t p : non_win) {
+      double sz = static_cast<double>(buckets[p].size());
+      weighted.push_back({p, (sz * sz) / sum_w});
+    }
+    return weighted;
+  }
+
+  void complete_stochastic_children(const std::vector<int>& S,
+                                    const std::vector<int>& allowed,
+                                    int depth,
+                                    int best_g,
+                                    TreeNode& best_node) const {
+    const uint8_t* row = &table[static_cast<size_t>(best_g) * A];
+    std::array<std::vector<int>, PATTERNS> buckets;
+    std::vector<uint8_t> non_win;
+    for (int a : S) {
+      uint8_t p = row[a];
+      if (p == ALL_GREEN) continue;
+      if (buckets[p].empty()) non_win.push_back(p);
+      buckets[p].push_back(a);
+    }
+    std::unordered_map<uint8_t, std::unique_ptr<TreeNode>> built;
+    for (auto& [p, ch] : best_node.children) built[p] = std::move(ch);
+    best_node.children.clear();
+
+    for (uint8_t p : non_win) {
+      std::vector<int> filtered_allowed;
+      const std::vector<int>& next_allowed =
+          hard_mode ? (filtered_allowed = filter_hard_allowed(allowed, best_g, p)) : allowed;
+      auto it = built.find(p);
+      int child_forced = (it != built.end() && it->second) ? it->second->guess_idx : -1;
+      std::unique_ptr<TreeNode> full_child;
+      solve_stochastic(buckets[p], next_allowed, depth + 1, 1e9, full_child, child_forced, true);
+      best_node.children.push_back({p, std::move(full_child)});
+    }
+    sort_children(best_node);
   }
 
   // Exact stochastic expected guesses against a randomized adversarial Wordle:
@@ -628,57 +713,24 @@ struct Solver {
                           bool build_all_children = true) const {
     const int n = static_cast<int>(S.size());
     if (n == 1) {
-      out_node = std::make_unique<TreeNode>();
-      out_node->guess_idx = ans_to_guess[S[0]];
-      out_node->is_leaf = true;
+      out_node = make_leaf(S[0]);
       return 1.0;
     }
     if (n == 2 && forced_guess < 0) {
-      int g0 = ans_to_guess[S[0]];
-      int g1 = ans_to_guess[S[1]];
-      uint8_t p1 = table[static_cast<size_t>(g0) * A + S[1]];
-      out_node = std::make_unique<TreeNode>();
-      out_node->guess_idx = g0;
-      auto leaf1 = std::make_unique<TreeNode>();
-      leaf1->guess_idx = g1;
-      leaf1->is_leaf = true;
-      out_node->children.push_back({p1, std::move(leaf1)});
+      out_node = make_pair_node(S);
       return 2.0; // adversary picks the non-winning word -> 2 guesses
     }
     if (depth > 22) return 1e9;
 
-    // Fast exact 2-guess split check (every non-winning bucket has size 1 -> exact 2.00 remaining!)
+    // Fast exact 2-guess split check (every non-winning bucket has size 1 -> exact 2.00 remaining)
     if (forced_guess < 0) {
       uint8_t seen[PATTERNS];
-      auto try_perfect = [&](int g) -> bool {
-        const uint8_t* row = &table[static_cast<size_t>(g) * A];
-        std::fill(std::begin(seen), std::end(seen), 0);
-        for (int a : S) {
-          uint8_t p = row[a];
-          if (p == ALL_GREEN) continue;
-          if (seen[p]) return false;
-          seen[p] = 1;
-        }
-        out_node = std::make_unique<TreeNode>();
-        out_node->guess_idx = g;
-        for (int a : S) {
-          uint8_t p = row[a];
-          if (p == ALL_GREEN) continue;
-          auto leaf = std::make_unique<TreeNode>();
-          leaf->guess_idx = ans_to_guess[a];
-          leaf->is_leaf = true;
-          out_node->children.push_back({p, std::move(leaf)});
-        }
-        std::sort(out_node->children.begin(), out_node->children.end(),
-                  [](const auto& x, const auto& y) { return x.first < y.first; });
-        return true;
-      };
       for (int a_cand : S) {
-        if (try_perfect(ans_to_guess[a_cand])) return 2.0;
+        if (try_build_perfect_split(S, ans_to_guess[a_cand], true, seen, out_node)) return 2.0;
       }
       if (n <= 40) {
         for (int g : allowed) {
-          if (try_perfect(g)) return 2.0;
+          if (try_build_perfect_split(S, g, true, seen, out_node)) return 2.0;
         }
       }
     }
@@ -720,34 +772,8 @@ struct Solver {
         return a < b;
       });
 
-      // Determine active weighted buckets according to stochastic adversary model
-      std::vector<std::pair<uint8_t, double>> weighted;
-      if (stoch_model == StochModel::Greedy) {
-        size_t max_sz = buckets[non_win[0]].size();
-        size_t ties = 0;
-        while (ties < non_win.size() && buckets[non_win[ties]].size() == max_sz) ties++;
-        double w = 1.0 / static_cast<double>(ties);
-        for (size_t i = 0; i < ties; ++i) weighted.push_back({non_win[i], w});
-      } else if (stoch_model == StochModel::Top3) {
-        size_t k3 = std::min<size_t>(3, non_win.size());
-        double w = 1.0 / static_cast<double>(k3);
-        for (size_t i = 0; i < k3; ++i) weighted.push_back({non_win[i], w});
-      } else if (stoch_model == StochModel::UniformPat) {
-        double w = 1.0 / static_cast<double>(non_win.size());
-        for (uint8_t p : non_win) weighted.push_back({p, w});
-      } else {
-        double sum_w = 0.0;
-        for (uint8_t p : non_win) {
-          double sz = static_cast<double>(buckets[p].size());
-          sum_w += sz * sz;
-        }
-        for (uint8_t p : non_win) {
-          double sz = static_cast<double>(buckets[p].size());
-          weighted.push_back({p, (sz * sz) / sum_w});
-        }
-      }
+      auto weighted = compute_stochastic_weights(buckets, non_win);
 
-      // Lower bound for this candidate: 1 + sum w_i * lb(size_i)
       double lb = 1.0;
       for (const auto& [p, w] : weighted) {
         int bsz = static_cast<int>(buckets[p].size());
@@ -772,19 +798,12 @@ struct Solver {
           break;
         }
 
-        std::vector<int> next_allowed;
-        const std::vector<int>* next_allowed_ptr = &allowed;
-        if (hard_mode) {
-          next_allowed.reserve(allowed.size() / 3 + 16);
-          const std::string& gw = guesses[g];
-          for (int ag : allowed) {
-            if (hard_compatible(guesses[ag], gw, p)) next_allowed.push_back(ag);
-          }
-          next_allowed_ptr = &next_allowed;
-        }
+        std::vector<int> filtered_allowed;
+        const std::vector<int>& next_allowed =
+            hard_mode ? (filtered_allowed = filter_hard_allowed(allowed, g, p)) : allowed;
 
         std::unique_ptr<TreeNode> child_node;
-        double child_exp = solve_stochastic(buckets[p], *next_allowed_ptr, depth + 1, child_alpha, child_node, -1, false);
+        double child_exp = solve_stochastic(buckets[p], next_allowed, depth + 1, child_alpha, child_node, -1, false);
         running += w * child_exp;
         if (running + rem_lb >= best - 1e-9) {
           pruned = true;
@@ -801,54 +820,27 @@ struct Solver {
     }
 
     if (!best_node || best_g < 0) return 1e9;
-
-    // Now build complete subtrees for ALL patterns of best_g so the tree covers 100% of words!
-    if (build_all_children) {
-      const uint8_t* row = &table[static_cast<size_t>(best_g) * A];
-      std::array<std::vector<int>, PATTERNS> buckets;
-      std::vector<uint8_t> non_win;
-      for (int a : S) {
-        uint8_t p = row[a];
-        if (p == ALL_GREEN) continue;
-        if (buckets[p].empty()) non_win.push_back(p);
-        buckets[p].push_back(a);
-      }
-      // Map already-built weighted children
-      std::unordered_map<uint8_t, std::unique_ptr<TreeNode>> built;
-      for (auto& [p, ch] : best_node->children) built[p] = std::move(ch);
-      best_node->children.clear();
-
-      for (uint8_t p : non_win) {
-        std::vector<int> next_allowed;
-        const std::vector<int>* next_allowed_ptr = &allowed;
-        if (hard_mode) {
-          next_allowed.reserve(allowed.size() / 3 + 16);
-          const std::string& gw = guesses[best_g];
-          for (int ag : allowed) {
-            if (hard_compatible(guesses[ag], gw, p)) next_allowed.push_back(ag);
-          }
-          next_allowed_ptr = &next_allowed;
-        }
-
-        auto it = built.find(p);
-        if (it != built.end() && it->second) {
-          // Ensure already-chosen subtree also fills all its own unweighted children recursively!
-          std::unique_ptr<TreeNode> full_child;
-          solve_stochastic(buckets[p], *next_allowed_ptr, depth + 1, 1e9, full_child, it->second->guess_idx, true);
-          best_node->children.push_back({p, std::move(full_child)});
-        } else {
-          // Unweighted bucket: recursively solve with same stochastic objective so even off-path random draws stay luck-optimal!
-          std::unique_ptr<TreeNode> full_child;
-          solve_stochastic(buckets[p], *next_allowed_ptr, depth + 1, 1e9, full_child, -1, true);
-          best_node->children.push_back({p, std::move(full_child)});
-        }
-      }
-      std::sort(best_node->children.begin(), best_node->children.end(),
-                [](const auto& x, const auto& y) { return x.first < y.first; });
-    }
+    if (build_all_children) complete_stochastic_children(S, allowed, depth, best_g, *best_node);
 
     out_node = std::move(best_node);
     return best;
+  }
+
+  static void assert_hard_history(const std::string& gw,
+                                  const std::vector<std::pair<std::string, uint8_t>>& history) {
+    for (const auto& [pg, pp] : history) {
+      if (!hard_compatible(gw, pg, pp)) {
+        std::cerr << "VERIFY FAIL: hard mode violation " << gw << " after " << pg << "\n";
+        std::exit(2);
+      }
+    }
+  }
+
+  static const TreeNode* find_child(const TreeNode* node, uint8_t pat) {
+    for (const auto& [cp, cn] : node->children) {
+      if (cp == pat) return cn.get();
+    }
+    return nullptr;
   }
 
   void verify_and_stats(const TreeNode* root, std::vector<int>& counts, int& total_guesses, int& max_d) const {
@@ -866,29 +858,15 @@ struct Solver {
         }
         d++;
         const std::string& gw = guesses[cur->guess_idx];
-        if (hard_mode) {
-          for (const auto& [pg, pp] : history) {
-            if (!hard_compatible(gw, pg, pp)) {
-              std::cerr << "VERIFY FAIL: hard mode violation " << gw << " after " << pg << "\n";
-              std::exit(2);
-            }
-          }
-        }
+        if (hard_mode) assert_hard_history(gw, history);
         uint8_t p = table[static_cast<size_t>(cur->guess_idx) * A + a];
         if (p == ALL_GREEN) break;
         history.push_back({gw, p});
-        const TreeNode* next = nullptr;
-        for (const auto& [cp, cn] : cur->children) {
-          if (cp == p) {
-            next = cn.get();
-            break;
-          }
-        }
-        if (!next) {
+        cur = find_child(cur, p);
+        if (!cur) {
           std::cerr << "VERIFY FAIL: missing branch " << pattern_to_str(p) << " at " << gw << " for " << answers[a] << "\n";
           std::exit(2);
         }
-        cur = next;
       }
       if (d > static_cast<int>(counts.size())) counts.resize(d, 0);
       counts[d - 1]++;
