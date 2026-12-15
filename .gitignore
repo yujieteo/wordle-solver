@@ -1,6 +1,7 @@
 solver/solver
 solver/bellman_p4
 solver/design_probes
+solver/exact_minisum
 node_modules/
 .DS_Store
 dist/

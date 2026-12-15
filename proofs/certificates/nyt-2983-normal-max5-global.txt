@@ -1,0 +1,8 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-nyt-2983.txt --dict nyt-2983 --max-depth 5 --global --word tarse
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+Seed #1 tarse exact total=10477 (K_max=159, 474.8 ms)
+Phase 1 done in 10.32s: refuted_lb1=3948 refuted_lb2=9486 refuted_small=168 | survivors=1252/14854
+Phase 2a done in 17.56s: hard_survivors=713/1252
+Phase 2b d=6 relaxation done: 0 starter(s) beat 10477 at d=6; verifying at exact max-depth=5...
+PROVEN GLOBAL OPTIMUM [nyt-2983]: tarse total=10477 avg=3.51224 max=5 dist=[0,81,1460,1275,167] | total_checked=14855 | init=12.15 ms search=52840.70 ms wall=52852.86 ms

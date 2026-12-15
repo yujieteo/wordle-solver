@@ -1,0 +1,6 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --dict orig-2315 --hard --max-depth 6 --global --word salet
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+Hard seed salet exact total=8120 (max-depth=6, 587.9 ms)
+Hard Phase 1 done in 4.52s: refuted_4green=65 refuted_lb0=2373 refuted_lb2=5590 | survivors=6826/14855
+PROVEN GLOBAL OPTIMUM [orig-2315 hard max-depth=6]: salet total=8120 avg=3.50756 max=6 dist=[0,135,1051,963,151,15] | total_checked=14855 | init=21.77 ms search=35695.18 ms wall=35716.96 ms

@@ -95,6 +95,7 @@ def main() -> None:
     root = pathlib.Path(__file__).resolve().parent.parent
     guesses = set((root / "data" / "words-all-14855.txt").read_text().splitlines())
     dicts = {
+        "orig-2315": (root / "data" / "words-orig-2315.txt").read_text().splitlines(),
         "nyt-3209": (root / "data" / "words-nyt-3209.txt").read_text().splitlines(),
         "nyt-2983": (root / "data" / "words-nyt-2983.txt").read_text().splitlines(),
         "all-14855": sorted(guesses),

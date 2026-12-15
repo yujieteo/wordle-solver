@@ -1,0 +1,7 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --dict orig-2315 --max-depth 6 --global
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+Seed #1 tarse exact total=7907 (K_max=150, 138.4 ms)
+Phase 1 done in 2.16s: refuted_lb1=6215 refuted_lb2=8384 refuted_small=55 | survivors=200/14854
+Phase 2a done in 2.60s: hard_survivors=68/200
+PROVEN GLOBAL OPTIMUM [orig-2315]: tarse total=7907 avg=3.41555 max=6 dist=[0,76,1268,905,65,1] | total_checked=14855 | init=13.83 ms search=4491.37 ms wall=4505.20 ms

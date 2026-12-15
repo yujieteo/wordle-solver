@@ -1,0 +1,4 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --self-test
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+SELF-TEST PASSED: 200,000 NEON table checks + 960 normal oracle checks + 480 hard-mode oracle checks + 40 LB2 soundness checks (init=14.31 ms)

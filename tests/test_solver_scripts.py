@@ -21,6 +21,9 @@ def load_module(name: str, rel_path: str):
 
 audit_p4 = load_module("audit_p4", "solver/audit_p4.py")
 identify = load_module("identify", "solver/identify.py")
+prove_minimax_bounds = load_module(
+    "prove_minimax_bounds", "solver/prove_minimax_bounds.py"
+)
 verify = load_module("verify", "solver/verify.py")
 
 SMALL_WORDS = [
@@ -218,6 +221,101 @@ class AuditAndVerifyTests(unittest.TestCase):
                 with redirect_stdout(buf):
                     audit_p4.audit(out_path, words_path)
                 self.assertIn(f"AUDIT OK [{out_path.name}]", buf.getvalue())
+
+    def test_exact_minisum_oracle_and_trees(self):
+        exact_bin = ROOT / "solver" / "exact_minisum"
+        # 1. Built-in exact-vs-bruteforce oracle (NEON table + normal + hard mode)
+        res = subprocess.run(
+            [
+                str(exact_bin),
+                "--guesses",
+                str(ROOT / "data" / "words-all-14855.txt"),
+                "--answers",
+                str(ROOT / "data" / "words-orig-2315.txt"),
+                "--self-test",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertIn("SELF-TEST PASSED", res.stdout)
+
+        # 2. Verify exact normal + hard mode trees against independent verify.py
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            all_guesses = set(
+                (ROOT / "data" / "words-all-14855.txt").read_text().splitlines()
+            )
+            orig_answers = (
+                (ROOT / "data" / "words-orig-2315.txt").read_text().splitlines()
+            )
+
+            out_normal = tmp / "orig-2315.exact.salet.json"
+            subprocess.run(
+                [
+                    str(exact_bin),
+                    "--guesses",
+                    str(ROOT / "data" / "words-all-14855.txt"),
+                    "--answers",
+                    str(ROOT / "data" / "words-orig-2315.txt"),
+                    "--dict",
+                    "orig-2315",
+                    "--word",
+                    "salet",
+                    "--out",
+                    str(out_normal),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            data_n = json.loads(out_normal.read_text())
+            self.assertEqual(data_n["total"], 7917)
+            self.assertEqual(data_n["maxDepth"], 5)
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                verify.verify_tree(out_normal, all_guesses, orig_answers)
+            self.assertIn("OK orig-2315.exact.salet.json: 2315 words", buf.getvalue())
+
+            # Hard mode exact on SMALL_WORDS verified against verify.py
+            words_path = tmp / "small.txt"
+            words_path.write_text("\n".join(SMALL_WORDS) + "\n")
+            out_hard = tmp / "small.exact.hard.chomp.json"
+            subprocess.run(
+                [
+                    str(exact_bin),
+                    "--guesses",
+                    str(words_path),
+                    "--answers",
+                    str(words_path),
+                    "--dict",
+                    "small",
+                    "--word",
+                    "chomp",
+                    "--hard",
+                    "--out",
+                    str(out_hard),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            buf2 = io.StringIO()
+            with redirect_stdout(buf2):
+                verify.verify_tree(out_hard, set(SMALL_WORDS), SMALL_WORDS)
+            self.assertIn("OK small.exact.hard.chomp.json: 12 words", buf2.getvalue())
+
+    def test_prove_all_14855_minimax_lower_bound(self):
+        res = prove_minimax_bounds.prove_all_14855_ills_lower_bound(ROOT)
+        self.assertEqual(res["guesses_checked"], 14855)
+        self.assertEqual(res["family_size"], 19)
+        self.assertFalse(res["depth5_feasible"])
+        self.assertEqual(res["proven_minimax_lower_bound"], 6)
+        starters = res["starters"]
+        self.assertFalse(starters["salet"]["depth6_feasible_on_ills"])
+        self.assertFalse(starters["tares"]["depth6_feasible_on_ills"])
+        self.assertTrue(starters["lants"]["depth6_feasible_on_ills"])
+        self.assertTrue(starters["larnt"]["depth6_feasible_on_ills"])
 
 
 if __name__ == "__main__":

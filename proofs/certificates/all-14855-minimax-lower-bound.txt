@@ -1,0 +1,9 @@
+# Command: python3 solver/prove_minimax_bounds.py
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+PROVEN LOWER BOUND [all-14855 normal]: >= 6 (family=_ills, size=19, guesses_checked=14855, max_1probe=5, max_2probe=9, depth5_feasible=False)
+  SALET: hits 2 of _ills -> 17 left -> depth-6 feasible on _ills: False
+  TARES: hits 2 of _ills -> 17 left -> depth-6 feasible on _ills: False
+  LANTS: hits 3 of _ills -> 16 left -> depth-6 feasible on _ills: True
+  LARNT: hits 4 of _ills -> 15 left -> depth-6 feasible on _ills: True
+  SATER: hits 3 of _ills -> 16 left -> depth-6 feasible on _ills: True

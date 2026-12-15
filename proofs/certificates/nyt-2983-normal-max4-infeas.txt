@@ -1,0 +1,19 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-nyt-2983.txt --dict nyt-2983 --max-depth 4 --global
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+No feasible seed in top 0 starters (max-depth=4); running exhaustive largest-bucket-first feasibility check across all 14855 starters...
+  ... feasibility refuted 1000/14855 (3.9s)
+  ... feasibility refuted 2000/14855 (7.7s)
+  ... feasibility refuted 3000/14855 (12.2s)
+  ... feasibility refuted 4000/14855 (17.2s)
+  ... feasibility refuted 5000/14855 (21.8s)
+  ... feasibility refuted 6000/14855 (26.6s)
+  ... feasibility refuted 7000/14855 (31.6s)
+  ... feasibility refuted 8000/14855 (36.6s)
+  ... feasibility refuted 9000/14855 (41.8s)
+  ... feasibility refuted 10000/14855 (47.0s)
+  ... feasibility refuted 11000/14855 (51.8s)
+  ... feasibility refuted 12000/14855 (56.6s)
+  ... feasibility refuted 13000/14855 (61.1s)
+  ... feasibility refuted 14000/14855 (65.2s)
+PROVEN GLOBALLY INFEASIBLE [nyt-2983 normal max-depth=4]: 0/14855 starters feasible (refuted=14855) | init=19.99 ms search=68511.79 ms wall=68531.78 ms

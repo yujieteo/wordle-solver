@@ -1,0 +1,6 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --dict orig-2315 --hard --max-depth 5 --global --word palet
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+Hard seed palet exact total=8199 (max-depth=5, 662.9 ms)
+Hard Phase 1 done in 5.17s: refuted_4green=154 refuted_lb0=1469 refuted_lb2=3952 | survivors=9279/14855
+PROVEN GLOBAL OPTIMUM [orig-2315 hard max-depth=5]: palet total=8199 avg=3.54168 max=5 dist=[0,118,998,1026,173] | total_checked=14855 | init=9.91 ms search=89615.88 ms wall=89625.80 ms

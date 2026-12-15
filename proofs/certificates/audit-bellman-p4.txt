@@ -1,0 +1,13 @@
+# Command: for f in <10 bellman trees>; do python3 solver/audit_p4.py "" data/words-<dict>.txt; done
+# Date: 2026-12-15
+
+AUDIT OK [nyt-2983.luck-hard.uniform.clamp.json]: words=2983 hard=True alpha=0.0 | P(<=4)=99.7469% (P<=3=80.10%, P<=2=25.23%) | E_alpha=2.9495 | word_avg=3.9598 max=9
+AUDIT OK [nyt-2983.luck-hard.weighted.taler.json]: words=2983 hard=True alpha=2.0 | P(<=4)=62.9305% (P<=3=1.94%, P<=2=0.01%) | E_alpha=4.4575 | word_avg=3.7818 max=9
+AUDIT OK [nyt-2983.luck.uniform.clamp.json]: words=2983 hard=False alpha=0.0 | P(<=4)=99.9641% (P<=3=85.38%, P<=2=25.23%) | E_alpha=2.8943 | word_avg=3.7539 max=7
+AUDIT OK [nyt-2983.luck.weighted.layer.json]: words=2983 hard=False alpha=2.0 | P(<=4)=83.9340% (P<=3=2.45%, P<=2=0.01%) | E_alpha=4.1443 | word_avg=3.6758 max=6
+AUDIT OK [nyt-3209.luck-hard.uniform.clamp.json]: words=3209 hard=True alpha=0.0 | P(<=4)=99.6957% (P<=3=79.32%, P<=2=24.30%) | E_alpha=2.9674 | word_avg=4.0439 max=9
+AUDIT OK [nyt-3209.luck-hard.weighted.alter.json]: words=3209 hard=True alpha=2.0 | P(<=4)=58.9085% (P<=3=1.74%, P<=2=0.01%) | E_alpha=4.5747 | word_avg=3.8451 max=9
+AUDIT OK [nyt-3209.luck-hard.weighted.taler.json]: words=3209 hard=True alpha=2.0 | P(<=4)=58.6931% (P<=3=1.78%, P<=2=0.01%) | E_alpha=4.5652 | word_avg=3.8352 max=9
+AUDIT OK [nyt-3209.luck.uniform.clamp.json]: words=3209 hard=False alpha=0.0 | P(<=4)=99.9563% (P<=3=84.76%, P<=2=24.30%) | E_alpha=2.9099 | word_avg=3.8143 max=8
+AUDIT OK [nyt-3209.luck.weighted.layer.json]: words=3209 hard=False alpha=2.0 | P(<=4)=79.5652% (P<=3=2.23%, P<=2=0.01%) | E_alpha=4.2109 | word_avg=3.7130 max=6
+AUDIT OK [nyt-3209.luck.weighted.taler.json]: words=3209 hard=False alpha=2.0 | P(<=4)=76.9841% (P<=3=2.79%, P<=2=0.01%) | E_alpha=4.2178 | word_avg=3.6544 max=6

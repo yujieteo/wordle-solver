@@ -1,5 +1,6 @@
 {
   "asOf": "2026-06-03",
+  "updatedAt": "2026-12-15T07:44:57Z",
   "guesses": 14855,
   "dictionaries": [
     {
@@ -7,21 +8,28 @@
       "label": "NYT 2026 expanded",
       "words": 3209,
       "file": "words-nyt-3209.txt",
-      "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions)."
+      "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions; proven Normal global optimum across all 14,855 starters: TARSE = 11,412 / 3.55625 avg, or max-5 TARSE = 11,425 / 3.56030 avg; proven Normal minimax = 5)."
     },
     {
       "id": "all-14855",
       "label": "All NYT valid words",
       "words": 14855,
       "file": "words-all-14855.txt",
-      "note": "Every 5-letter word accepted by NYT Wordle (superset of Collins Scrabble Words CSW21 5-letter lexicon)."
+      "note": "Every 5-letter word accepted by NYT Wordle (superset of CSW21 5-letter lexicon; proven Normal minimax = 6 across all 14,855 starters, with verified max-6 trees TARNS 4.11882, LANTS 4.12992, and LARNT 4.14702)."
     },
     {
       "id": "nyt-2983",
       "label": "NYT 2026 core",
       "words": 2983,
       "file": "words-nyt-2983.txt",
-      "note": "NYT WordleBot filtered answer pool (excluding -ED past tenses)."
+      "note": "NYT WordleBot filtered answer pool (excluding -ED past tenses; proven global optima across all 14,855 starters: Normal TARSE = 10,474 / 3.51123 avg, max-5 TARSE = 10,477, Hard LEAST = 10,789 / 3.61683 avg; proven Normal & Hard minimax = 5 with Hard PLOAT = 11,028)."
+    },
+    {
+      "id": "orig-2315",
+      "label": "Classic Wordle 2,315",
+      "words": 2315,
+      "file": "words-orig-2315.txt",
+      "note": "Original 2,315 Josh Wardle answer list scored with 14,855 valid NYT guesses (proven global optima across all 14,855 starters: Normal TARSE = 7,907 / max-5 7,909, Hard SALET = 8,120 / max-5 PALET = 8,199; proven Normal & Hard minimax = 5)."
     }
   ],
   "trees": [
@@ -37,12 +45,14 @@
       "maxDepth": 6,
       "counts": [
         0,
-        68,
-        1464,
-        1507,
-        164,
-        6
-      ]
+        81,
+        1496,
+        1409,
+        212,
+        11
+      ],
+      "exact": true,
+      "globalOpt": true
     },
     {
       "file": "nyt-3209.avg.salet.json",
@@ -51,17 +61,18 @@
       "hard": false,
       "word": "salet",
       "words": 3209,
-      "total": 11434,
-      "avg": 3.5631,
+      "total": 11433,
+      "avg": 3.56279,
       "maxDepth": 6,
       "counts": [
         0,
-        80,
-        1402,
-        1571,
-        152,
-        4
-      ]
+        93,
+        1432,
+        1477,
+        199,
+        8
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.avg.caret.json",
@@ -70,17 +81,18 @@
       "hard": false,
       "word": "caret",
       "words": 3209,
-      "total": 11440,
-      "avg": 3.56497,
+      "total": 11439,
+      "avg": 3.56466,
       "maxDepth": 6,
       "counts": [
         1,
-        76,
-        1401,
-        1574,
-        154,
-        3
-      ]
+        85,
+        1442,
+        1476,
+        192,
+        13
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.avg.trace.json",
@@ -94,12 +106,13 @@
       "maxDepth": 6,
       "counts": [
         1,
-        69,
-        1409,
-        1551,
-        172,
-        7
-      ]
+        88,
+        1439,
+        1444,
+        220,
+        17
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.avg.slate.json",
@@ -108,17 +121,18 @@
       "hard": false,
       "word": "slate",
       "words": 3209,
-      "total": 11478,
-      "avg": 3.57682,
+      "total": 11477,
+      "avg": 3.5765,
       "maxDepth": 6,
       "counts": [
         1,
-        68,
-        1410,
-        1551,
-        167,
-        12
-      ]
+        86,
+        1442,
+        1442,
+        218,
+        20
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.avg.crane.json",
@@ -132,12 +146,13 @@
       "maxDepth": 6,
       "counts": [
         1,
-        67,
-        1405,
-        1546,
-        183,
-        7
-      ]
+        77,
+        1449,
+        1438,
+        227,
+        17
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.adv.rated.json",
@@ -156,6 +171,26 @@
         1802,
         106
       ]
+    },
+    {
+      "file": "nyt-3209.adv.tarse.json",
+      "dict": "nyt-3209",
+      "group": "adv",
+      "hard": false,
+      "word": "tarse",
+      "words": 3209,
+      "total": 11425,
+      "avg": 3.5603,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        81,
+        1487,
+        1403,
+        238
+      ],
+      "exact": true,
+      "globalOpt": true
     },
     {
       "file": "nyt-3209.adv.ratel.json",
@@ -488,17 +523,18 @@
       "hard": true,
       "word": "tarse",
       "words": 3209,
-      "total": 11834,
-      "avg": 3.68775,
+      "total": 11832,
+      "avg": 3.68713,
       "maxDepth": 6,
       "counts": [
         0,
-        139,
-        1200,
-        1464,
-        336,
-        70
-      ]
+        142,
+        1224,
+        1414,
+        354,
+        75
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.hard.rants.json",
@@ -507,17 +543,18 @@
       "hard": true,
       "word": "rants",
       "words": 3209,
-      "total": 11911,
-      "avg": 3.71175,
+      "total": 11908,
+      "avg": 3.71081,
       "maxDepth": 6,
       "counts": [
         0,
-        84,
-        1203,
-        1545,
-        308,
-        69
-      ]
+        95,
+        1209,
+        1506,
+        327,
+        72
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.hard.plait.json",
@@ -526,17 +563,18 @@
       "hard": true,
       "word": "plait",
       "words": 3209,
-      "total": 11921,
-      "avg": 3.71486,
+      "total": 11910,
+      "avg": 3.71144,
       "maxDepth": 6,
       "counts": [
         1,
-        111,
-        1140,
-        1566,
-        332,
-        59
-      ]
+        119,
+        1169,
+        1499,
+        358,
+        63
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.hard.cramp.json",
@@ -545,17 +583,18 @@
       "hard": true,
       "word": "cramp",
       "words": 3209,
-      "total": 12068,
-      "avg": 3.76067,
+      "total": 12052,
+      "avg": 3.75569,
       "maxDepth": 6,
       "counts": [
         1,
-        93,
-        1042,
-        1661,
-        361,
+        104,
+        1047,
+        1634,
+        372,
         51
-      ]
+      ],
+      "exact": true
     },
     {
       "file": "nyt-3209.adv-hard.clamp.json",
@@ -869,6 +908,26 @@
       "label": "Max \u22643 wins"
     },
     {
+      "file": "all-14855.avg.tarns.json",
+      "dict": "all-14855",
+      "group": "avg",
+      "hard": false,
+      "word": "tarns",
+      "words": 14855,
+      "total": 60989,
+      "avg": 4.10562,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        45,
+        2589,
+        8337,
+        3520,
+        358,
+        5
+      ]
+    },
+    {
       "file": "all-14855.avg.salet.json",
       "dict": "all-14855",
       "group": "avg",
@@ -950,43 +1009,22 @@
       ]
     },
     {
-      "file": "all-14855.adv.tares.json",
+      "file": "all-14855.adv.larnt.json",
       "dict": "all-14855",
       "group": "adv",
       "hard": false,
-      "word": "tares",
+      "word": "larnt",
       "words": 14855,
-      "total": 61007,
-      "avg": 4.10683,
-      "maxDepth": 7,
+      "total": 61604,
+      "avg": 4.14702,
+      "maxDepth": 6,
       "counts": [
         1,
-        56,
-        2608,
-        8335,
-        3405,
-        445,
-        5
-      ]
-    },
-    {
-      "file": "all-14855.adv.salet.json",
-      "dict": "all-14855",
-      "group": "adv",
-      "hard": false,
-      "word": "salet",
-      "words": 14855,
-      "total": 61094,
-      "avg": 4.11269,
-      "maxDepth": 7,
-      "counts": [
-        1,
-        52,
-        2489,
-        8447,
-        3467,
-        394,
-        5
+        41,
+        2282,
+        8350,
+        3811,
+        370
       ]
     },
     {
@@ -996,37 +1034,35 @@
       "hard": false,
       "word": "lants",
       "words": 14855,
-      "total": 61278,
-      "avg": 4.12508,
-      "maxDepth": 7,
+      "total": 61350,
+      "avg": 4.12992,
+      "maxDepth": 6,
       "counts": [
         1,
         55,
-        2427,
-        8367,
-        3617,
-        383,
-        5
+        2430,
+        8307,
+        3651,
+        411
       ]
     },
     {
-      "file": "all-14855.adv.prate.json",
+      "file": "all-14855.adv.tarns.json",
       "dict": "all-14855",
       "group": "adv",
       "hard": false,
-      "word": "prate",
+      "word": "tarns",
       "words": 14855,
-      "total": 61415,
-      "avg": 4.1343,
-      "maxDepth": 7,
+      "total": 61185,
+      "avg": 4.11882,
+      "maxDepth": 6,
       "counts": [
         1,
-        64,
-        2496,
-        8175,
-        3622,
-        491,
-        6
+        45,
+        2578,
+        8240,
+        3546,
+        445
       ]
     },
     {
@@ -1423,12 +1459,14 @@
       "maxDepth": 6,
       "counts": [
         0,
-        68,
-        1438,
-        1363,
-        112,
-        2
-      ]
+        81,
+        1465,
+        1272,
+        161,
+        4
+      ],
+      "exact": true,
+      "globalOpt": true
     },
     {
       "file": "nyt-2983.avg.salet.json",
@@ -1437,17 +1475,18 @@
       "hard": false,
       "word": "salet",
       "words": 2983,
-      "total": 10505,
-      "avg": 3.52162,
+      "total": 10504,
+      "avg": 3.52129,
       "maxDepth": 6,
       "counts": [
         0,
-        78,
-        1372,
-        1433,
-        99,
-        1
-      ]
+        92,
+        1393,
+        1351,
+        145,
+        2
+      ],
+      "exact": true
     },
     {
       "file": "nyt-2983.avg.slate.json",
@@ -1456,17 +1495,18 @@
       "hard": false,
       "word": "slate",
       "words": 2983,
-      "total": 10505,
-      "avg": 3.52162,
+      "total": 10504,
+      "avg": 3.52129,
       "maxDepth": 6,
       "counts": [
         1,
-        69,
-        1407,
-        1390,
-        111,
-        5
-      ]
+        87,
+        1427,
+        1299,
+        162,
+        7
+      ],
+      "exact": true
     },
     {
       "file": "nyt-2983.avg.trace.json",
@@ -1480,12 +1520,13 @@
       "maxDepth": 6,
       "counts": [
         1,
-        67,
-        1401,
-        1396,
-        115,
-        3
-      ]
+        85,
+        1420,
+        1312,
+        154,
+        11
+      ],
+      "exact": true
     },
     {
       "file": "nyt-2983.adv.rated.json",
@@ -1548,16 +1589,18 @@
       "hard": false,
       "word": "tarse",
       "words": 2983,
-      "total": 10514,
-      "avg": 3.52464,
+      "total": 10477,
+      "avg": 3.51224,
       "maxDepth": 5,
       "counts": [
         0,
-        66,
-        1373,
-        1457,
-        87
-      ]
+        81,
+        1460,
+        1275,
+        167
+      ],
+      "exact": true,
+      "globalOpt": true
     },
     {
       "file": "nyt-2983.luck.greedy.sayer.json",
@@ -1769,24 +1812,65 @@
       "label": "Max \u22643 wins"
     },
     {
+      "file": "nyt-2983.hard.least.json",
+      "dict": "nyt-2983",
+      "group": "hard",
+      "hard": true,
+      "word": "least",
+      "words": 2983,
+      "total": 10789,
+      "avg": 3.61683,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        130,
+        1213,
+        1341,
+        263,
+        35
+      ],
+      "exact": true,
+      "globalOpt": true
+    },
+    {
+      "file": "nyt-2983.hard.salet.json",
+      "dict": "nyt-2983",
+      "group": "hard",
+      "hard": true,
+      "word": "salet",
+      "words": 2983,
+      "total": 10807,
+      "avg": 3.62286,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        141,
+        1179,
+        1362,
+        266,
+        35
+      ],
+      "exact": true
+    },
+    {
       "file": "nyt-2983.hard.tarse.json",
       "dict": "nyt-2983",
       "group": "hard",
       "hard": true,
       "word": "tarse",
       "words": 2983,
-      "total": 10814,
-      "avg": 3.62521,
-      "maxDepth": 7,
+      "total": 10816,
+      "avg": 3.62588,
+      "maxDepth": 6,
       "counts": [
         0,
-        136,
-        1193,
-        1348,
-        266,
-        39,
-        1
-      ]
+        140,
+        1209,
+        1308,
+        279,
+        47
+      ],
+      "exact": true
     },
     {
       "file": "nyt-2983.hard.cramp.json",
@@ -1800,12 +1884,32 @@
       "maxDepth": 6,
       "counts": [
         1,
-        92,
-        1039,
-        1538,
-        280,
-        33
-      ]
+        102,
+        1049,
+        1492,
+        302,
+        37
+      ],
+      "exact": true
+    },
+    {
+      "file": "nyt-2983.adv-hard.ploat.json",
+      "dict": "nyt-2983",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "ploat",
+      "words": 2983,
+      "total": 11028,
+      "avg": 3.69695,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        111,
+        1072,
+        1410,
+        390
+      ],
+      "exact": true
     },
     {
       "file": "nyt-2983.adv-hard.scamp.json",
@@ -2093,6 +2197,147 @@
         1
       ],
       "label": "Max \u22643 wins"
+    },
+    {
+      "file": "orig-2315.avg.tarse.json",
+      "dict": "orig-2315",
+      "group": "avg",
+      "hard": false,
+      "word": "tarse",
+      "words": 2315,
+      "total": 7907,
+      "avg": 3.41555,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        76,
+        1268,
+        905,
+        65,
+        1
+      ],
+      "exact": true,
+      "globalOpt": true
+    },
+    {
+      "file": "orig-2315.avg.salet.json",
+      "dict": "orig-2315",
+      "group": "avg",
+      "hard": false,
+      "word": "salet",
+      "words": 2315,
+      "total": 7917,
+      "avg": 3.41987,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        90,
+        1241,
+        906,
+        78
+      ],
+      "exact": true
+    },
+    {
+      "file": "orig-2315.avg.slate.json",
+      "dict": "orig-2315",
+      "group": "avg",
+      "hard": false,
+      "word": "slate",
+      "words": 2315,
+      "total": 7922,
+      "avg": 3.42203,
+      "maxDepth": 6,
+      "counts": [
+        1,
+        82,
+        1260,
+        887,
+        81,
+        4
+      ],
+      "exact": true
+    },
+    {
+      "file": "orig-2315.adv.tarse.json",
+      "dict": "orig-2315",
+      "group": "adv",
+      "hard": false,
+      "word": "tarse",
+      "words": 2315,
+      "total": 7909,
+      "avg": 3.41641,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        76,
+        1268,
+        902,
+        69
+      ],
+      "exact": true,
+      "globalOpt": true
+    },
+    {
+      "file": "orig-2315.hard.salet.json",
+      "dict": "orig-2315",
+      "group": "hard",
+      "hard": true,
+      "word": "salet",
+      "words": 2315,
+      "total": 8120,
+      "avg": 3.50756,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        135,
+        1051,
+        963,
+        151,
+        15
+      ],
+      "exact": true,
+      "globalOpt": true
+    },
+    {
+      "file": "orig-2315.hard.tarse.json",
+      "dict": "orig-2315",
+      "group": "hard",
+      "hard": true,
+      "word": "tarse",
+      "words": 2315,
+      "total": 8144,
+      "avg": 3.51793,
+      "maxDepth": 6,
+      "counts": [
+        0,
+        139,
+        1031,
+        970,
+        157,
+        18
+      ],
+      "exact": true
+    },
+    {
+      "file": "orig-2315.adv-hard.palet.json",
+      "dict": "orig-2315",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "palet",
+      "words": 2315,
+      "total": 8199,
+      "avg": 3.54168,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        118,
+        998,
+        1026,
+        173
+      ],
+      "exact": true,
+      "globalOpt": true
     }
   ]
 }

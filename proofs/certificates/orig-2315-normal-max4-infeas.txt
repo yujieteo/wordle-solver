@@ -1,0 +1,19 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --dict orig-2315 --max-depth 4 --global
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+No feasible seed in top 0 starters (max-depth=4); running exhaustive largest-bucket-first feasibility check across all 14855 starters...
+  ... feasibility refuted 1000/14855 (3.5s)
+  ... feasibility refuted 2000/14855 (7.7s)
+  ... feasibility refuted 3000/14855 (11.9s)
+  ... feasibility refuted 4000/14855 (17.7s)
+  ... feasibility refuted 5000/14855 (24.2s)
+  ... feasibility refuted 6000/14855 (29.8s)
+  ... feasibility refuted 7000/14855 (36.2s)
+  ... feasibility refuted 8000/14855 (42.2s)
+  ... feasibility refuted 9000/14855 (48.4s)
+  ... feasibility refuted 10000/14855 (54.4s)
+  ... feasibility refuted 11000/14855 (60.1s)
+  ... feasibility refuted 12000/14855 (65.8s)
+  ... feasibility refuted 13000/14855 (71.3s)
+  ... feasibility refuted 14000/14855 (76.4s)
+PROVEN GLOBALLY INFEASIBLE [orig-2315 normal max-depth=4]: 0/14855 starters feasible (refuted=14855) | init=14.43 ms search=80635.47 ms wall=80649.91 ms

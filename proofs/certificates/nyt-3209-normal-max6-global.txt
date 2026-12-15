@@ -1,0 +1,7 @@
+# Command: ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-nyt-3209.txt --dict nyt-3209 --max-depth 6 --global
+# Date: 2026-12-15 (Apple M5, 10 cores, clang++ -O3 -flto -std=c++20)
+
+Seed #1 tarse exact total=11412 (K_max=161, 505.4 ms)
+Phase 1 done in 8.43s: refuted_lb1=2858 refuted_lb2=8884 refuted_small=227 | survivors=2885/14854
+Phase 2a done in 19.23s: hard_survivors=2120/2885
+PROVEN GLOBAL OPTIMUM [nyt-3209]: tarse total=11412 avg=3.55625 max=6 dist=[0,81,1499,1403,215,11] | total_checked=14855 | init=11.16 ms search=142809.86 ms wall=142821.01 ms

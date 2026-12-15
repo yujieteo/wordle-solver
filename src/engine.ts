@@ -35,6 +35,8 @@ export interface TreeMeta {
   p4?: number;
   maxDepth: number;
   counts: number[];
+  exact?: boolean;
+  globalOpt?: boolean;
 }
 
 export interface TreeFile extends Omit<TreeMeta, "file" | "group"> {
@@ -52,6 +54,7 @@ export interface DictionaryMeta {
 
 export interface Manifest {
   asOf: string;
+  updatedAt?: string;
   guesses: number;
   dictionaries: DictionaryMeta[];
   trees: TreeMeta[];

@@ -2,6 +2,7 @@
 """Generate and verify all optimal Wordle decision trees (average, adversarial minimax, and stochastic luck)."""
 
 import concurrent.futures
+from datetime import datetime, timezone
 import json
 import pathlib
 import subprocess
@@ -10,6 +11,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOLVER = ROOT / "solver" / "solver"
 BELLMAN = ROOT / "solver" / "bellman_p4"
+EXACT = ROOT / "solver" / "exact_minisum"
 DATA = ROOT / "data"
 TREES = ROOT / "trees"
 TREES.mkdir(parents=True, exist_ok=True)
@@ -19,7 +21,7 @@ JOBS = [
     # ============================================================
     # NYT 2026 Expanded (3,209 answers, 14,855 guesses)
     # ============================================================
-    # Fastest average (normal)
+    # Fastest average (normal · exact minisum; TARSE proven global optimum across all 14,855 starters)
     (
         "nyt-3209",
         "words-nyt-3209.txt",
@@ -28,11 +30,11 @@ JOBS = [
         "",
         False,
         "tarse",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        25,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -42,11 +44,11 @@ JOBS = [
         "",
         False,
         "salet",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        25,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -56,11 +58,11 @@ JOBS = [
         "",
         False,
         "caret",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        25,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -70,11 +72,11 @@ JOBS = [
         "",
         False,
         "trace",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        25,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -84,11 +86,11 @@ JOBS = [
         "",
         False,
         "slate",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        25,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -98,13 +100,13 @@ JOBS = [
         "",
         False,
         "crane",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        25,
+        0,
+        0,
     ),
-    # Adversarial normal (strict max 5, zero 6s, fewest depth-5 leaves)
+    # Adversarial normal (strict max 5, zero 6s; RATED fewest depth-5 leaves, TARSE proven global max-5 avg optimum)
     (
         "nyt-3209",
         "words-nyt-3209.txt",
@@ -118,6 +120,20 @@ JOBS = [
         5,
         60,
         30,
+    ),
+    (
+        "nyt-3209",
+        "words-nyt-3209.txt",
+        "adv",
+        "",
+        "",
+        False,
+        "tarse",
+        "avg-exact",
+        False,
+        5,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -344,7 +360,7 @@ JOBS = [
         50,
         25,
     ),
-    # Hard mode (average, max 6)
+    # Hard mode (average · exact minisum within max 6)
     (
         "nyt-3209",
         "words-nyt-3209.txt",
@@ -353,11 +369,11 @@ JOBS = [
         "",
         True,
         "tarse",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        30,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -367,11 +383,11 @@ JOBS = [
         "",
         True,
         "rants",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        30,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -381,11 +397,11 @@ JOBS = [
         "",
         True,
         "plait",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        30,
+        0,
+        0,
     ),
     (
         "nyt-3209",
@@ -395,11 +411,11 @@ JOBS = [
         "",
         True,
         "cramp",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        30,
+        0,
+        0,
     ),
     # Adversarial hard mode (strict max 6, zero 7s, fewest depth-6 leaves)
     (
@@ -609,6 +625,20 @@ JOBS = [
         "",
         "",
         False,
+        "tarns",
+        "avg",
+        False,
+        7,
+        12,
+        5,
+    ),
+    (
+        "all-14855",
+        "words-all-14855.txt",
+        "avg",
+        "",
+        "",
+        False,
         "salet",
         "avg",
         False,
@@ -658,6 +688,7 @@ JOBS = [
         12,
         5,
     ),
+    # Adversarial normal (verified max 6, zero 7s — matching proven exact minimax = 6 across all 14,855 starters!)
     (
         "all-14855",
         "words-all-14855.txt",
@@ -665,26 +696,12 @@ JOBS = [
         "",
         "",
         False,
-        "tares",
+        "larnt",
         "minimax",
         True,
-        7,
-        10,
-        5,
-    ),
-    (
-        "all-14855",
-        "words-all-14855.txt",
-        "adv",
-        "",
-        "",
-        False,
-        "salet",
-        "minimax",
-        True,
-        7,
-        10,
-        5,
+        6,
+        12,
+        6,
     ),
     (
         "all-14855",
@@ -696,9 +713,9 @@ JOBS = [
         "lants",
         "minimax",
         True,
-        7,
-        10,
-        5,
+        6,
+        12,
+        6,
     ),
     (
         "all-14855",
@@ -707,12 +724,12 @@ JOBS = [
         "",
         "",
         False,
-        "prate",
+        "tarns",
         "minimax",
         True,
-        7,
-        10,
-        5,
+        6,
+        12,
+        6,
     ),
     # Adversarial luck (normal · 14,855)
     (
@@ -937,11 +954,11 @@ JOBS = [
         "",
         False,
         "tarse",
-        "avg",
+        "avg-exact",
         False,
         6,
-        50,
-        22,
+        0,
+        0,
     ),
     (
         "nyt-2983",
@@ -951,11 +968,11 @@ JOBS = [
         "",
         False,
         "salet",
-        "avg",
+        "avg-exact",
         False,
         6,
-        50,
-        22,
+        0,
+        0,
     ),
     (
         "nyt-2983",
@@ -965,11 +982,11 @@ JOBS = [
         "",
         False,
         "slate",
-        "avg",
+        "avg-exact",
         False,
         6,
-        50,
-        22,
+        0,
+        0,
     ),
     (
         "nyt-2983",
@@ -979,11 +996,11 @@ JOBS = [
         "",
         False,
         "trace",
-        "avg",
+        "avg-exact",
         False,
         6,
-        50,
-        22,
+        0,
+        0,
     ),
     (
         "nyt-2983",
@@ -1035,11 +1052,11 @@ JOBS = [
         "",
         False,
         "tarse",
-        "minimax",
-        True,
+        "avg-exact",
+        False,
         5,
-        50,
-        25,
+        0,
+        0,
     ),
     # Adversarial luck (normal · 2,983)
     (
@@ -1182,6 +1199,35 @@ JOBS = [
         50,
         25,
     ),
+    # Hard mode average (max 6; LEAST proven global optimum across all 14,855 starters!)
+    (
+        "nyt-2983",
+        "words-nyt-2983.txt",
+        "hard",
+        "",
+        "",
+        True,
+        "least",
+        "avg-exact",
+        False,
+        6,
+        0,
+        0,
+    ),
+    (
+        "nyt-2983",
+        "words-nyt-2983.txt",
+        "hard",
+        "",
+        "",
+        True,
+        "salet",
+        "avg-exact",
+        False,
+        6,
+        0,
+        0,
+    ),
     (
         "nyt-2983",
         "words-nyt-2983.txt",
@@ -1190,11 +1236,11 @@ JOBS = [
         "",
         True,
         "tarse",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        30,
+        0,
+        0,
     ),
     (
         "nyt-2983",
@@ -1204,11 +1250,26 @@ JOBS = [
         "",
         True,
         "cramp",
-        "avg",
+        "avg-exact",
         False,
         6,
-        60,
-        30,
+        0,
+        0,
+    ),
+    # Adversarial hard (PLOAT verified exact max 5, zero 6s — proves exact minimax = 5!)
+    (
+        "nyt-2983",
+        "words-nyt-2983.txt",
+        "adv-hard",
+        "",
+        "",
+        True,
+        "ploat",
+        "avg-exact",
+        False,
+        5,
+        0,
+        0,
     ),
     (
         "nyt-2983",
@@ -1393,7 +1454,124 @@ JOBS = [
         60,
         30,
     ),
+    # ============================================================
+    # Classic Wordle 2,315 (Josh Wardle original answers, 14,855 guesses)
+    # ============================================================
+    (
+        "orig-2315",
+        "words-orig-2315.txt",
+        "avg",
+        "",
+        "",
+        False,
+        "tarse",
+        "avg-exact",
+        False,
+        6,
+        0,
+        0,
+    ),
+    (
+        "orig-2315",
+        "words-orig-2315.txt",
+        "avg",
+        "",
+        "",
+        False,
+        "salet",
+        "avg-exact",
+        False,
+        6,
+        0,
+        0,
+    ),
+    (
+        "orig-2315",
+        "words-orig-2315.txt",
+        "avg",
+        "",
+        "",
+        False,
+        "slate",
+        "avg-exact",
+        False,
+        6,
+        0,
+        0,
+    ),
+    (
+        "orig-2315",
+        "words-orig-2315.txt",
+        "adv",
+        "",
+        "",
+        False,
+        "tarse",
+        "avg-exact",
+        False,
+        5,
+        0,
+        0,
+    ),
+    (
+        "orig-2315",
+        "words-orig-2315.txt",
+        "hard",
+        "",
+        "",
+        True,
+        "salet",
+        "avg-exact",
+        False,
+        6,
+        0,
+        0,
+    ),
+    (
+        "orig-2315",
+        "words-orig-2315.txt",
+        "hard",
+        "",
+        "",
+        True,
+        "tarse",
+        "avg-exact",
+        False,
+        6,
+        0,
+        0,
+    ),
+    (
+        "orig-2315",
+        "words-orig-2315.txt",
+        "adv-hard",
+        "",
+        "",
+        True,
+        "palet",
+        "avg-exact",
+        False,
+        5,
+        0,
+        0,
+    ),
 ]
+
+# Exhaustively proven globally optimal across ALL 14,855 valid starting words
+# via `solver/exact_minisum --global` (Normal & Hard Mode, max-depth 6 and max-depth 5).
+GLOBAL_OPT_FILES = frozenset(
+    {
+        "nyt-3209.avg.tarse.json",
+        "nyt-3209.adv.tarse.json",
+        "nyt-2983.avg.tarse.json",
+        "nyt-2983.adv.tarse.json",
+        "nyt-2983.hard.least.json",
+        "orig-2315.avg.tarse.json",
+        "orig-2315.adv.tarse.json",
+        "orig-2315.hard.salet.json",
+        "orig-2315.adv-hard.palet.json",
+    }
+)
 
 
 def tree_filename(job):
@@ -1405,7 +1583,34 @@ def tree_filename(job):
     )
 
 
-def run_job(job, skip_existing=False):
+def build_manifest_record(filename, dict_id, group, hard, word, luck_label, meta, log):
+    rec = {
+        "file": filename,
+        "dict": dict_id,
+        "group": group,
+        "hard": hard,
+        "word": word,
+        "words": meta["words"],
+        "total": meta["total"],
+        "avg": round(meta["total"] / meta["words"], 5),
+        "maxDepth": meta["maxDepth"],
+        "counts": meta["counts"],
+        "log": log,
+    }
+    if luck_label:
+        rec["label"] = luck_label
+    if "stochExp" in meta:
+        rec["stochExp"] = round(meta["stochExp"], 4)
+    if "p4" in meta:
+        rec["p4"] = round(meta["p4"], 6)
+    if meta.get("mode") == "avg-exact":
+        rec["exact"] = True
+    if filename in GLOBAL_OPT_FILES:
+        rec["globalOpt"] = True
+    return rec
+
+
+def run_job(job, skip_existing=False, refresh_exact=False):
     (
         dict_id,
         ans_file,
@@ -1422,29 +1627,42 @@ def run_job(job, skip_existing=False):
     ) = job
     filename = tree_filename(job)
     out_path = TREES / filename
-    if skip_existing and out_path.exists():
+    should_reuse = (
+        skip_existing
+        and out_path.exists()
+        and not (refresh_exact and mode_arg == "avg-exact")
+    )
+    if should_reuse:
         meta = json.loads(out_path.read_text())
-        rec = {
-            "file": filename,
-            "dict": dict_id,
-            "group": group,
-            "hard": hard,
-            "word": word,
-            "words": meta["words"],
-            "total": meta["total"],
-            "avg": round(meta["total"] / meta["words"], 5),
-            "maxDepth": meta["maxDepth"],
-            "counts": meta["counts"],
-            "log": f"REUSED {filename}: avg={meta['total'] / meta['words']:.4f}, max={meta['maxDepth']}",
-        }
-        if luck_label:
-            rec["label"] = luck_label
-        if "stochExp" in meta:
-            rec["stochExp"] = round(meta["stochExp"], 4)
-        if "p4" in meta:
-            rec["p4"] = round(meta["p4"], 6)
-        return rec
-    if mode_arg.startswith("bellman-a"):
+        return build_manifest_record(
+            filename,
+            dict_id,
+            group,
+            hard,
+            word,
+            luck_label,
+            meta,
+            f"REUSED {filename}: avg={meta['total'] / meta['words']:.5f}, max={meta['maxDepth']}",
+        )
+    if mode_arg == "avg-exact":
+        cmd = [
+            str(EXACT),
+            "--guesses",
+            str(DATA / "words-all-14855.txt"),
+            "--answers",
+            str(DATA / ans_file),
+            "--dict",
+            dict_id,
+            "--word",
+            word,
+            "--max-depth",
+            str(max_depth),
+            "--out",
+            str(out_path),
+        ]
+        if hard:
+            cmd.append("--hard")
+    elif mode_arg.startswith("bellman-a"):
         alpha_str = mode_arg[len("bellman-a") :]
         cmd = [
             str(BELLMAN),
@@ -1495,33 +1713,35 @@ def run_job(job, skip_existing=False):
             cmd.append("--strict")
     proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
     meta = json.loads(out_path.read_text())
-    rec = {
-        "file": filename,
-        "dict": dict_id,
-        "group": group,
-        "hard": hard,
-        "word": word,
-        "words": meta["words"],
-        "total": meta["total"],
-        "avg": round(meta["total"] / meta["words"], 5),
-        "maxDepth": meta["maxDepth"],
-        "counts": meta["counts"],
-        "log": proc.stdout.strip(),
-    }
-    if luck_label:
-        rec["label"] = luck_label
-    if "stochExp" in meta:
-        rec["stochExp"] = round(meta["stochExp"], 4)
-    if "p4" in meta:
-        rec["p4"] = round(meta["p4"], 6)
-    return rec
+    return build_manifest_record(
+        filename,
+        dict_id,
+        group,
+        hard,
+        word,
+        luck_label,
+        meta,
+        proc.stdout.strip(),
+    )
 
 
 def main():
     skip_existing = "--skip-existing" in sys.argv
+    refresh_exact = "--refresh-exact" in sys.argv
     results = []
+    exact_jobs = [j for j in JOBS if j[7] == "avg-exact"]
+    other_jobs = [j for j in JOBS if j[7] != "avg-exact"]
+
+    # exact_minisum already saturates all CPU threads internally; run sequentially.
+    for job in exact_jobs:
+        res = run_job(job, skip_existing, refresh_exact)
+        print(res["log"], flush=True)
+        results.append(res)
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        futs = [ex.submit(run_job, job, skip_existing) for job in JOBS]
+        futs = [
+            ex.submit(run_job, job, skip_existing, refresh_exact) for job in other_jobs
+        ]
         for fut in concurrent.futures.as_completed(futs):
             res = fut.result()
             print(res["log"], flush=True)
@@ -1529,8 +1749,10 @@ def main():
 
     order = {tree_filename(j): idx for idx, j in enumerate(JOBS)}
     results.sort(key=lambda r: order[r["file"]])
+    updated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     manifest = {
         "asOf": "2026-06-03",
+        "updatedAt": updated_at,
         "guesses": 14855,
         "dictionaries": [
             {
@@ -1538,27 +1760,34 @@ def main():
                 "label": "NYT 2026 expanded",
                 "words": 3209,
                 "file": "words-nyt-3209.txt",
-                "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions).",
+                "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions; proven Normal global optimum across all 14,855 starters: TARSE = 11,412 / 3.55625 avg, or max-5 TARSE = 11,425 / 3.56030 avg; proven Normal minimax = 5).",
             },
             {
                 "id": "all-14855",
                 "label": "All NYT valid words",
                 "words": 14855,
                 "file": "words-all-14855.txt",
-                "note": "Every 5-letter word accepted by NYT Wordle (superset of Collins Scrabble Words CSW21 5-letter lexicon).",
+                "note": "Every 5-letter word accepted by NYT Wordle (superset of CSW21 5-letter lexicon; proven Normal minimax = 6 across all 14,855 starters, with verified max-6 trees TARNS 4.11882, LANTS 4.12992, and LARNT 4.14702).",
             },
             {
                 "id": "nyt-2983",
                 "label": "NYT 2026 core",
                 "words": 2983,
                 "file": "words-nyt-2983.txt",
-                "note": "NYT WordleBot filtered answer pool (excluding -ED past tenses).",
+                "note": "NYT WordleBot filtered answer pool (excluding -ED past tenses; proven global optima across all 14,855 starters: Normal TARSE = 10,474 / 3.51123 avg, max-5 TARSE = 10,477, Hard LEAST = 10,789 / 3.61683 avg; proven Normal & Hard minimax = 5 with Hard PLOAT = 11,028).",
+            },
+            {
+                "id": "orig-2315",
+                "label": "Classic Wordle 2,315",
+                "words": 2315,
+                "file": "words-orig-2315.txt",
+                "note": "Original 2,315 Josh Wardle answer list scored with 14,855 valid NYT guesses (proven global optima across all 14,855 starters: Normal TARSE = 7,907 / max-5 7,909, Hard SALET = 8,120 / max-5 PALET = 8,199; proven Normal & Hard minimax = 5).",
             },
         ],
         "trees": [{k: v for k, v in r.items() if k != "log"} for r in results],
     }
     (TREES / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"Wrote {len(results)} trees + manifest.json")
+    print(f"Wrote {len(results)} trees + manifest.json (updatedAt={updated_at})")
 
 
 if __name__ == "__main__":
