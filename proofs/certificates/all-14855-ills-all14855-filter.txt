@@ -1,0 +1,12 @@
+_ills exact max-6 feasibility across ALL 14,855 starters: unique_masks=1393, feasible=9583, provably_infeasible=5272
+Feasible breakdown by turn-1 hits on _ills: [(1, 143), (2, 3101), (3, 5297), (4, 1033), (5, 9)]
+  tarns: hits=3, rem=16, max6_ok=True
+  lants: hits=3, rem=16, max6_ok=True
+  larnt: hits=4, rem=15, max6_ok=True
+  salet: hits=2, rem=17, max6_ok=False
+  tares: hits=2, rem=17, max6_ok=False
+  tarse: hits=2, rem=17, max6_ok=False
+  sater: hits=3, rem=16, max6_ok=True
+  crate: hits=3, rem=16, max6_ok=True
+  crane: hits=3, rem=16, max6_ok=True
+  slipt: hits=3, rem=16, max6_ok=True

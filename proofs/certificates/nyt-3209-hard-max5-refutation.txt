@@ -1,0 +1,80 @@
+=== Stage 1: Exact zero-pruning Hard max-5 feasibility on 138-word trap-3209-f7 subset (all 14,855 starters) ===
+  ... hard feasibility checked 500/14855 (feasible=42, 0.2s)
+  ... hard feasibility checked 1000/14855 (feasible=116, 3.0s)
+  ... hard feasibility checked 1500/14855 (feasible=224, 4.8s)
+  ... hard feasibility checked 2000/14855 (feasible=322, 6.8s)
+  ... hard feasibility checked 2500/14855 (feasible=433, 9.7s)
+  ... hard feasibility checked 3000/14855 (feasible=558, 11.1s)
+  ... hard feasibility checked 3500/14855 (feasible=676, 12.4s)
+  ... hard feasibility checked 4000/14855 (feasible=804, 16.6s)
+  ... hard feasibility checked 4500/14855 (feasible=936, 22.7s)
+  ... hard feasibility checked 5000/14855 (feasible=1075, 31.4s)
+  ... hard feasibility checked 5500/14855 (feasible=1200, 37.0s)
+  ... hard feasibility checked 6000/14855 (feasible=1342, 49.2s)
+  ... hard feasibility checked 6500/14855 (feasible=1487, 83.4s)
+  ... hard feasibility checked 7000/14855 (feasible=1620, 99.5s)
+  ... hard feasibility checked 7500/14855 (feasible=1772, 116.6s)
+  ... hard feasibility checked 8000/14855 (feasible=1923, 142.9s)
+  ... hard feasibility checked 8500/14855 (feasible=2082, 164.6s)
+  ... hard feasibility checked 9000/14855 (feasible=2258, 198.3s)
+  ... hard feasibility checked 9500/14855 (feasible=2408, 250.8s)
+  ... hard feasibility checked 10000/14855 (feasible=2581, 273.7s)
+  ... hard feasibility checked 10500/14855 (feasible=2747, 328.6s)
+  ... hard feasibility checked 11000/14855 (feasible=2934, 388.6s)
+  ... hard feasibility checked 11500/14855 (feasible=3096, 460.9s)
+  ... hard feasibility checked 12000/14855 (feasible=3276, 503.1s)
+  ... hard feasibility checked 12500/14855 (feasible=3477, 553.5s)
+  ... hard feasibility checked 13000/14855 (feasible=3687, 662.4s)
+  ... hard feasibility checked 13500/14855 (feasible=3876, 737.0s)
+  ... hard feasibility checked 14000/14855 (feasible=4077, 862.1s)
+  ... hard feasibility checked 14500/14855 (feasible=4312, 1002.0s)
+HARD FEASIBILITY FILTER DONE [trap-3209-f7 hard max-depth=5]: feasible=4498/14855 -> /tmp/trap3209_d5_feas.txt | wall=1791974.1 ms
+
+=== Stage 2: Exact zero-pruning Hard max-5 filter (ngreen>=2 or bucket<=85) on full nyt-3209 (4,498 survivors) ===
+clang++ -O3 -flto -std=c++20 -Wall -Wextra -pthread solver/exact_minisum.cpp -o solver/exact_minisum
+Loaded --hard-filter-in (4498/14855 starters)
+  ... hard feasibility checked 500/4498 (feasible=52, 8.2s)
+  ... hard feasibility checked 1000/4498 (feasible=157, 16.2s)
+  ... hard feasibility checked 1500/4498 (feasible=290, 20.9s)
+  ... hard feasibility checked 2000/4498 (feasible=420, 27.2s)
+  ... hard feasibility checked 2500/4498 (feasible=566, 32.2s)
+  ... hard feasibility checked 3000/4498 (feasible=715, 36.4s)
+  ... hard feasibility checked 3500/4498 (feasible=884, 40.2s)
+  ... hard feasibility checked 4000/4498 (feasible=1056, 43.8s)
+HARD FEASIBILITY FILTER DONE [nyt-3209 hard max-depth=5]: feasible=1242/4498 -> /tmp/nyt3209_d5_stage2.txt | wall=58057.9 ms
+EXIT=0
+
+=== Stage 3: Exact zero-pruning Hard max-5 filter (ngreen>=2 or bucket<=140) on full nyt-3209 (1,242 survivors) ===
+Loaded --hard-filter-in (1242/14855 starters)
+  ... hard feasibility checked 500/1242 (feasible=326, 66.4s)
+  ... hard feasibility checked 1000/1242 (feasible=684, 120.8s)
+HARD FEASIBILITY FILTER DONE [nyt-3209 hard max-depth=5]: feasible=857/1242 -> /tmp/nyt3209_d5_stage3.txt | wall=158572.8 ms
+EXIT=0
+
+=== Stage 4: Exact zero-pruning Hard max-5 filter (bucket 141..220) on full nyt-3209 (857 survivors) ===
+clang++ -O3 -flto -std=c++20 -Wall -Wextra -pthread solver/exact_minisum.cpp -o solver/exact_minisum
+Loaded --hard-filter-in (857/14855 starters)
+  ... hard feasibility checked 100/857 (feasible=40, 125.6s)
+  ... hard feasibility checked 200/857 (feasible=84, 229.5s)
+  ... hard feasibility checked 300/857 (feasible=143, 325.5s)
+  ... hard feasibility checked 400/857 (feasible=210, 368.6s)
+  ... hard feasibility checked 500/857 (feasible=270, 431.5s)
+  ... hard feasibility checked 600/857 (feasible=332, 482.2s)
+  ... hard feasibility checked 700/857 (feasible=403, 514.2s)
+  ... hard feasibility checked 800/857 (feasible=478, 540.8s)
+HARD FEASIBILITY FILTER DONE [nyt-3209 hard max-depth=5]: feasible=510/857 -> /tmp/nyt3209_d5_stage4.txt | wall=581062.6 ms
+EXIT=0
+
+=== Summary: 14,345 / 14,855 (96.57%) proven infeasible with zero pruning; remaining 510 + all 4,498 Stage-1 survivors also checked at beam=80/40 (0/4,498 feasible): ===
+clang++ -O3 -std=c++20 -Wall -Wextra -pthread solver/solver.cpp -o solver/solver
+  ... scan progress 500/4498 (feasible=0, 25.1s)
+  ... scan progress 1000/4498 (feasible=0, 51.6s)
+  ... scan progress 1500/4498 (feasible=0, 84.4s)
+  ... scan progress 2000/4498 (feasible=0, 123.8s)
+  ... scan progress 2500/4498 (feasible=0, 167.1s)
+  ... scan progress 3000/4498 (feasible=0, 213.6s)
+  ... scan progress 3500/4498 (feasible=0, 269.3s)
+  ... scan progress 4000/4498 (feasible=0, 330.3s)
+  ... scan progress 4498/4498 (feasible=0, 392.7s)
+SCAN DONE [nyt-3209 minimax hard max=5 beam=80/40]: checked=4498 feasible=0 wall=392.71s
+abaca INFEASIBLE

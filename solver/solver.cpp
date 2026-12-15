@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -7,7 +8,10 @@
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <mutex>
+#include <sstream>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -908,6 +912,10 @@ int main(int argc, char** argv) {
   int beam = 60;
   int deep_beam = 25;
   int top_scan = 0;
+  std::string word_file;
+  std::string scan_out;
+  int threads = static_cast<int>(std::thread::hardware_concurrency());
+  if (threads < 1) threads = 1;
 
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];
@@ -924,6 +932,9 @@ int main(int argc, char** argv) {
     else if (arg == "--beam" && i + 1 < argc) beam = std::stoi(argv[++i]);
     else if (arg == "--deep-beam" && i + 1 < argc) deep_beam = std::stoi(argv[++i]);
     else if (arg == "--scan" && i + 1 < argc) top_scan = std::stoi(argv[++i]);
+    else if (arg == "--word-file" && i + 1 < argc) word_file = argv[++i];
+    else if (arg == "--scan-out" && i + 1 < argc) scan_out = argv[++i];
+    else if (arg == "--threads" && i + 1 < argc) threads = std::max(1, std::stoi(argv[++i]));
     else {
       std::cerr << "Unknown arg: " << arg << "\n";
       return 1;
@@ -960,33 +971,129 @@ int main(int argc, char** argv) {
   std::vector<int> all_guesses(solver.G);
   for (int i = 0; i < solver.G; ++i) all_guesses[i] = i;
 
-  if (top_scan > 0) {
-    auto starters = solver.rank_candidates(all_ans, all_guesses, top_scan);
-    for (int g : starters) {
-      std::unique_ptr<TreeNode> root;
-      auto t0 = std::chrono::steady_clock::now();
-      ScoreCost c = solver.solve(all_ans, all_guesses, 1, INF_COST, root, g);
-      auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
-      if (!root) {
-        std::cout << solver.guesses[g] << " INFEASIBLE (max=" << max_depth << ", " << ms << " ms)\n" << std::flush;
-        continue;
+  if (top_scan > 0 || !word_file.empty()) {
+    std::vector<int> starters;
+    if (!word_file.empty()) {
+      std::unordered_map<std::string, int> w2g;
+      w2g.reserve(solver.G * 2);
+      for (int i = 0; i < solver.G; ++i) w2g[solver.guesses[i]] = i;
+      std::ifstream fin(word_file);
+      if (!fin) { std::cerr << "Failed to open --word-file: " << word_file << "\n"; return 1; }
+      std::string line;
+      while (std::getline(fin, line)) {
+        std::istringstream iss(line);
+        std::string w;
+        if (iss >> w) {
+          auto it = w2g.find(w);
+          if (it != w2g.end()) starters.push_back(it->second);
+        }
       }
+    } else if (top_scan >= solver.G) {
+      starters = solver.rank_candidates(all_ans, all_guesses, solver.G);
+    } else {
+      starters = solver.rank_candidates(all_ans, all_guesses, top_scan);
+    }
+
+    struct ScanRes {
+      int g = -1;
+      bool feas = false;
+      int tot = 0;
+      int md = 0;
+      int64_t fail = 0;
+      int64_t worst = 0;
       std::vector<int> counts;
-      int tot = 0, md = 0;
-      solver.verify_and_stats(root.get(), counts, tot, md);
-      double avg = static_cast<double>(tot) / solver.A;
-      std::cout << solver.guesses[g]
-                << " total=" << tot
-                << " avg=" << std::fixed << std::setprecision(4) << avg
-                << " max=" << md
-                << " fail=" << c.fail
-                << " worst=" << c.worst
-                << " dist=[";
-      for (size_t k = 0; k < counts.size(); ++k) {
-        if (k) std::cout << ",";
-        std::cout << counts[k];
+    };
+    const size_t N = starters.size();
+    std::vector<ScanRes> results(N);
+    std::atomic<size_t> next_i{0};
+    std::atomic<size_t> done_i{0};
+    std::atomic<size_t> feas_cnt{0};
+    std::mutex io_mu;
+    auto t_scan0 = std::chrono::steady_clock::now();
+
+    int nthreads = std::min<int>(threads, std::max<int>(1, static_cast<int>(N)));
+    std::vector<std::thread> workers;
+    workers.reserve(nthreads);
+    for (int t = 0; t < nthreads; ++t) {
+      workers.emplace_back([&]() {
+        while (true) {
+          size_t idx = next_i.fetch_add(1, std::memory_order_relaxed);
+          if (idx >= N) break;
+          int g = starters[idx];
+          std::unique_ptr<TreeNode> root;
+          ScoreCost c = solver.solve(all_ans, all_guesses, 1, INF_COST, root, g);
+          ScanRes r;
+          r.g = g;
+          if (root) {
+            r.feas = true;
+            r.fail = c.fail;
+            r.worst = c.worst;
+            solver.verify_and_stats(root.get(), r.counts, r.tot, r.md);
+            feas_cnt.fetch_add(1, std::memory_order_relaxed);
+          }
+          results[idx] = std::move(r);
+          size_t d = done_i.fetch_add(1, std::memory_order_relaxed) + 1;
+          if (N > 200 && (d % 500 == 0 || d == N)) {
+            std::lock_guard<std::mutex> lk(io_mu);
+            double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_scan0).count();
+            std::cerr << "  ... scan progress " << d << "/" << N
+                      << " (feasible=" << feas_cnt.load() << ", " << std::fixed << std::setprecision(1) << el << "s)\n" << std::flush;
+          }
+        }
+      });
+    }
+    for (auto& th : workers) th.join();
+
+    double total_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_scan0).count();
+    std::vector<size_t> order(N);
+    for (size_t i = 0; i < N; ++i) order[i] = i;
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+      const auto& x = results[a];
+      const auto& y = results[b];
+      if (x.feas != y.feas) return x.feas > y.feas;
+      if (!x.feas) return x.g < y.g;
+      if (x.fail != y.fail) return x.fail < y.fail;
+      if (solver.objective == Objective::Minimax) {
+        if (x.md != y.md) return x.md < y.md;
+        if (x.worst != y.worst) return x.worst < y.worst;
+      } else if (solver.objective == Objective::Few5 || solver.objective == Objective::LuckP3) {
+        if (x.worst != y.worst) return x.worst < y.worst;
       }
-      std::cout << "] (" << ms << " ms)\n" << std::flush;
+      return x.tot < y.tot;
+    });
+
+    auto write_row = [&](std::ostream& os, const ScanRes& r) {
+      if (!r.feas) {
+        os << solver.guesses[r.g] << " INFEASIBLE\n";
+        return;
+      }
+      double avg = static_cast<double>(r.tot) / solver.A;
+      os << solver.guesses[r.g]
+         << " total=" << r.tot
+         << " avg=" << std::fixed << std::setprecision(5) << avg
+         << " max=" << r.md
+         << " fail=" << r.fail
+         << " worst=" << r.worst
+         << " dist=[";
+      for (size_t k = 0; k < r.counts.size(); ++k) {
+        if (k) os << ",";
+        os << r.counts[k];
+      }
+      os << "]\n";
+    };
+
+    if (!scan_out.empty()) {
+      std::ofstream fout(scan_out);
+      for (size_t idx : order) write_row(fout, results[idx]);
+    }
+    size_t show = (N > 60) ? 40 : N;
+    std::cout << "SCAN DONE [" << dict_id << " " << mode << (hard ? " hard" : " normal")
+              << " max=" << max_depth << " beam=" << beam << "/" << deep_beam
+              << "]: checked=" << N << " feasible=" << feas_cnt.load()
+              << " wall=" << std::fixed << std::setprecision(2) << total_s << "s\n";
+    for (size_t i = 0; i < show; ++i) {
+      if (!results[order[i]].feas && i > 0) break;
+      write_row(std::cout, results[order[i]]);
     }
     return 0;
   }

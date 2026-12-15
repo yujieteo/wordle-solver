@@ -1,0 +1,45 @@
+Loaded 14855 words, found 814 1-position families of size >= 6 (largest=19)
+  ... exact Hard family DP: 50/814 families (3.1s)
+  ... exact Hard family DP: 100/814 families (3.5s)
+  ... exact Hard family DP: 150/814 families (3.8s)
+  ... exact Hard family DP: 200/814 families (4.0s)
+  ... exact Hard family DP: 250/814 families (4.2s)
+  ... exact Hard family DP: 300/814 families (4.4s)
+  ... exact Hard family DP: 350/814 families (4.6s)
+  ... exact Hard family DP: 400/814 families (4.8s)
+  ... exact Hard family DP: 450/814 families (5.0s)
+  ... exact Hard family DP: 500/814 families (5.1s)
+  ... exact Hard family DP: 550/814 families (5.2s)
+  ... exact Hard family DP: 600/814 families (5.2s)
+  ... exact Hard family DP: 650/814 families (5.3s)
+  ... exact Hard family DP: 700/814 families (5.3s)
+  ... exact Hard family DP: 750/814 families (5.4s)
+  ... exact Hard family DP: 800/814 families (5.5s)
+  ... exact Hard family DP: 814/814 families (24.0s)
+  2-ply exact all-buckets check for D=7 on 5 starter(s)...
+  2-ply D=7 done (27.3s): refuted=5/5 survived=0
+  2-ply exact all-buckets check for D=8 on 326 starter(s)...
+  2-ply D=8 done (109.3s): refuted=90/326 survived=236
+  2-ply exact all-buckets check for D=9 on 1847 starter(s)...
+  2-ply D=9 done (122.0s): refuted=11/1847 survived=1836
+
+EXACT MULTI-STEP HARD MODE LOWER BOUND DONE (121.98s):
+PROVEN GLOBAL HARD MODE MINIMAX LOWER BOUND [data/words-all-14855.txt] >= 7 (all 14855 starters checked across 814 families, ZERO pruning)
+Distribution of proven exact Hard Mode lower bounds across all 14855 starters:
+  7:236 8:1600 9:3000 10:2800 11:2199 12:1680 13:1415 14:1024 15:549 16:105 17:36 18:136 19:75
+Wrote 4836 starters with exact LB <= 9 to /tmp/all14k_hard_lb_3ply.txt
+Notable starters:
+   thump: exact Hard LB >=  8 (_umps)
+   cramp: exact Hard LB >=  7 (_acks)
+   salet: exact Hard LB >= 14 (_ales)
+   tarse: exact Hard LB >= 14 (_ares)
+   tarns: exact Hard LB >= 14 (_ants)
+   lants: exact Hard LB >= 15 (_ents)
+   larnt: exact Hard LB >= 11 (_ants)
+   slipt: exact Hard LB >= 10 (_elts)
+   clamp: exact Hard LB >=  7 (_acks)
+   chomp: exact Hard LB >=  7 (co_ed)
+   blimp: exact Hard LB >=  7 (_umps)
+   plump: exact Hard LB >=  9 (_umps)
+   flump: exact Hard LB >=  9 (_umps)
+   chump: exact Hard LB >=  9 (_umps)

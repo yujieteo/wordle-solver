@@ -1,6 +1,6 @@
 {
   "asOf": "2026-06-03",
-  "updatedAt": "2026-12-15T07:44:57Z",
+  "updatedAt": "2026-12-15T14:29:52Z",
   "guesses": 14855,
   "dictionaries": [
     {
@@ -8,21 +8,21 @@
       "label": "NYT 2026 expanded",
       "words": 3209,
       "file": "words-nyt-3209.txt",
-      "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions; proven Normal global optimum across all 14,855 starters: TARSE = 11,412 / 3.55625 avg, or max-5 TARSE = 11,425 / 3.56030 avg; proven Normal minimax = 5)."
+      "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions; proven global optima across all 14,855 starters: Normal TARSE = 11,412 / 3.55625 avg, max-5 TARSE = 11,425 / 3.56030 avg, Hard TARSE = 11,832 / 3.68713 avg; proven Normal minimax = 5; Hard max-5 refuted on 14,345/14,855 exactly + 0/4,498 beam-feasible)."
     },
     {
       "id": "all-14855",
       "label": "All NYT valid words",
       "words": 14855,
       "file": "words-all-14855.txt",
-      "note": "Every 5-letter word accepted by NYT Wordle (superset of CSW21 5-letter lexicon; proven Normal minimax = 6 across all 14,855 starters, with verified max-6 trees TARNS 4.11882, LANTS 4.12992, and LARNT 4.14702)."
+      "note": "Every 5-letter word accepted by NYT Wordle (superset of CSW21 5-letter lexicon; proven Normal minimax = 6 across all 14,855 starters with verified max-6 trees TARNS 4.11882, LANTS 4.12992, LARNT 4.14702, and Normal avg TARES 4.10104; proven Hard minimax >= 7 across all 14,855 starters with all-14,855-scanned Hard avg TROMP 4.44719 and Hard minimax THUMB max 11 / 16 elevens)."
     },
     {
       "id": "nyt-2983",
       "label": "NYT 2026 core",
       "words": 2983,
       "file": "words-nyt-2983.txt",
-      "note": "NYT WordleBot filtered answer pool (excluding -ED past tenses; proven global optima across all 14,855 starters: Normal TARSE = 10,474 / 3.51123 avg, max-5 TARSE = 10,477, Hard LEAST = 10,789 / 3.61683 avg; proven Normal & Hard minimax = 5 with Hard PLOAT = 11,028)."
+      "note": "NYT WordleBot filtered answer pool (excluding -ED past tenses; 100% proven global optima across all 14,855 starters in every mode: Normal TARSE = 10,474 / max-5 10,477, Hard LEAST = 10,789 / max-5 SLIPT = 10,965; proven Normal & Hard minimax = 5)."
     },
     {
       "id": "orig-2315",
@@ -534,7 +534,8 @@
         354,
         75
       ],
-      "exact": true
+      "exact": true,
+      "globalOpt": true
     },
     {
       "file": "nyt-3209.hard.rants.json",
@@ -908,23 +909,43 @@
       "label": "Max \u22643 wins"
     },
     {
+      "file": "all-14855.avg.tares.json",
+      "dict": "all-14855",
+      "group": "avg",
+      "hard": false,
+      "word": "tares",
+      "words": 14855,
+      "total": 60921,
+      "avg": 4.10104,
+      "maxDepth": 7,
+      "counts": [
+        1,
+        57,
+        2632,
+        8358,
+        3383,
+        405,
+        19
+      ]
+    },
+    {
       "file": "all-14855.avg.tarns.json",
       "dict": "all-14855",
       "group": "avg",
       "hard": false,
       "word": "tarns",
       "words": 14855,
-      "total": 60989,
-      "avg": 4.10562,
+      "total": 60923,
+      "avg": 4.10118,
       "maxDepth": 7,
       "counts": [
         1,
-        45,
-        2589,
-        8337,
-        3520,
-        358,
-        5
+        44,
+        2606,
+        8363,
+        3497,
+        329,
+        15
       ]
     },
     {
@@ -1204,6 +1225,59 @@
       "stochExp": 3.0803
     },
     {
+      "file": "all-14855.hard.tromp.json",
+      "dict": "all-14855",
+      "group": "hard",
+      "hard": true,
+      "word": "tromp",
+      "words": 14855,
+      "total": 66063,
+      "avg": 4.44719,
+      "maxDepth": 12,
+      "counts": [
+        1,
+        132,
+        2191,
+        6488,
+        4132,
+        1218,
+        412,
+        173,
+        62,
+        29,
+        15,
+        2
+      ]
+    },
+    {
+      "file": "all-14855.hard.prent.json",
+      "dict": "all-14855",
+      "group": "hard",
+      "hard": true,
+      "word": "prent",
+      "words": 14855,
+      "total": 66131,
+      "avg": 4.45177,
+      "maxDepth": 15,
+      "counts": [
+        1,
+        159,
+        2369,
+        6374,
+        3916,
+        1251,
+        443,
+        185,
+        84,
+        40,
+        19,
+        8,
+        4,
+        1,
+        1
+      ]
+    },
+    {
       "file": "all-14855.hard.cramp.json",
       "dict": "all-14855",
       "group": "hard",
@@ -1252,6 +1326,78 @@
         28,
         12,
         3
+      ]
+    },
+    {
+      "file": "all-14855.adv-hard.thumb.json",
+      "dict": "all-14855",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "thumb",
+      "words": 14855,
+      "total": 68332,
+      "avg": 4.59993,
+      "maxDepth": 11,
+      "counts": [
+        1,
+        100,
+        1751,
+        6025,
+        4581,
+        1509,
+        513,
+        219,
+        100,
+        40,
+        16
+      ]
+    },
+    {
+      "file": "all-14855.adv-hard.nymph.json",
+      "dict": "all-14855",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "nymph",
+      "words": 14855,
+      "total": 68576,
+      "avg": 4.61636,
+      "maxDepth": 11,
+      "counts": [
+        1,
+        98,
+        1695,
+        5973,
+        4654,
+        1504,
+        557,
+        220,
+        98,
+        38,
+        17
+      ]
+    },
+    {
+      "file": "all-14855.adv-hard.trump.json",
+      "dict": "all-14855",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "trump",
+      "words": 14855,
+      "total": 67099,
+      "avg": 4.51693,
+      "maxDepth": 11,
+      "counts": [
+        1,
+        125,
+        2087,
+        6260,
+        4190,
+        1340,
+        489,
+        211,
+        93,
+        40,
+        19
       ]
     },
     {
@@ -1891,6 +2037,26 @@
         37
       ],
       "exact": true
+    },
+    {
+      "file": "nyt-2983.adv-hard.slipt.json",
+      "dict": "nyt-2983",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "slipt",
+      "words": 2983,
+      "total": 10965,
+      "avg": 3.67583,
+      "maxDepth": 5,
+      "counts": [
+        0,
+        115,
+        1091,
+        1423,
+        354
+      ],
+      "exact": true,
+      "globalOpt": true
     },
     {
       "file": "nyt-2983.adv-hard.ploat.json",

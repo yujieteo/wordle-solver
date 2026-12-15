@@ -4216,6 +4216,33 @@ struct ExactSolver {
     return -1;
   }
 
+  bool has_zero_col_hard_child(const int* B, int sz, const std::vector<int>& allowed, int g, uint8_t pat, uint8_t ngm) const {
+    if (sz <= 2) return true;
+    int ng = __builtin_popcount(ngm);
+    if (ng == 4) return sz <= 2;
+    if (sz > hard_k_cap_from_gm(ngm)) return false;
+    int dg = -1;
+    if (sz == 3 && solve_n3_hard_fast(B, 2, dg) >= 0) return true;
+    if (sz == 4 && solve_n4_hard_fast(B, 2, dg) >= 0) return true;
+    if (pat == 0) return find_zero_col_allowed(B, sz, allowed) >= 0;
+    HardConstraint hc = HardConstraint::from(word_chars[g].c, pat);
+    uint64_t seen[4];
+    for (int ag : allowed) {
+      if (!matches_hard(word_chars[ag], hc)) continue;
+      seen[0] = seen[1] = seen[2] = seen[3] = 0;
+      bool ok = true;
+      for (int i = 0; i < sz; ++i) {
+        uint8_t p = table_T[static_cast<size_t>(B[i]) * G_pad + ag];
+        uint64_t bit = 1ULL << (p & 63);
+        uint64_t& w = seen[p >> 6];
+        if (w & bit) { ok = false; break; }
+        w |= bit;
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
   int greedy_upper_bound_hard(const int* S, int n, const std::vector<int>& allowed, int d, uint8_t green_mask = 0) const {
     if (n <= 0) return 0;
     if (d <= 0) return INF;
@@ -4305,6 +4332,283 @@ struct ExactSolver {
       tot += sub;
     }
     return tot;
+  }
+
+  // Pure-feasibility Hard Mode oracle (100% sound; short-circuits immediately on first feasible guess!).
+  // Returns true iff (S, allowed, green_mask) can be solved in <= d guesses under NYT Hard Mode.
+  bool is_feasible_hard_core(const int* S,
+                             int n,
+                             const std::vector<int>& allowed,
+                             uint64_t ah1,
+                             uint64_t ah2,
+                             uint8_t green_mask,
+                             int d,
+                             SharedTT& feas_tt) const {
+    if (n <= 0) return true;
+    if (d <= 0) return false;
+    if (n == 1) return true;
+    if (d == 1) return false;
+    if (n == 2) return true;
+    if (__builtin_popcount(green_mask) == 4) return n <= d;
+    int k_cap = hard_k_cap_from_gm(green_mask);
+    if (lb_hard_size(n, d, k_cap) >= INF) return false;
+    int dg = -1;
+    if (n == 3) {
+      if (solve_n3_hard_fast(S, d, dg) >= 0) return true;
+      return find_zero_col_allowed(S, n, allowed) >= 0;
+    }
+    if (n == 4) {
+      if (solve_n4_hard_fast(S, d, dg) >= 0) return true;
+      if (d == 2) return find_zero_col_allowed(S, n, allowed) >= 0;
+    }
+    if (d == 2) {
+      return find_zero_col_allowed(S, n, allowed) >= 0;
+    }
+
+    Hash128 h = hash_hard_state_fast(S, n, ah1, ah2);
+    TTValue e;
+    if (feas_tt.probe(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), e)) {
+      return e.value != 0;
+    }
+
+    // Fast answer zero-col / one-col check (if feasible in 2-3 guesses, return true immediately!)
+    uint64_t seen[4];
+    for (int i = 0; i < n; ++i) {
+      int gi = ans_to_guess[S[i]];
+      seen[0] = seen[1] = seen[2] = seen[3] = 0;
+      int col = 0;
+      for (int j = 0; j < n; ++j) {
+        uint8_t p = table_T[static_cast<size_t>(S[j]) * G_pad + gi];
+        uint64_t bit = 1ULL << (p & 63);
+        uint64_t& w = seen[p >> 6];
+        if (w & bit) { if (++col > 1) goto next_fa; }
+        else w |= bit;
+      }
+      if (col == 0 || (col == 1 && d >= 3)) {
+        feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 1, gi);
+        return true;
+      }
+    next_fa:;
+    }
+
+    // Fast greedy feasibility shortcut: succeeds in ~0.1 ms on feasible buckets!
+    if (greedy_upper_bound_hard(S, n, allowed, d, green_mask) < INF) {
+      feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 1, -1);
+      return true;
+    }
+
+    // 100%-sound subset-trap pre-check (F subset S => infeasible(F) => infeasible(S)):
+    // Extract 1-position word families of size >= d+1 in O(n log n) and test them in microseconds
+    // before ever exploring all candidates on a large infeasible bucket!
+    if (d >= 3 && n >= 12) {
+      struct FamItem { uint32_t key; int a; };
+      std::vector<FamItem> items;
+      items.reserve(static_cast<size_t>(n) * 5);
+      for (int i = 0; i < n; ++i) {
+        int a = S[i];
+        const uint8_t* c = word_chars[ans_to_guess[a]].c;
+        for (int slot = 0; slot < 5; ++slot) {
+          uint32_t key = static_cast<uint32_t>(slot) << 20;
+          int sh = 0;
+          for (int p = 0; p < 5; ++p) {
+            if (p == slot) continue;
+            key |= static_cast<uint32_t>(c[p]) << sh;
+            sh += 5;
+          }
+          items.push_back({key, a});
+        }
+      }
+      std::sort(items.begin(), items.end(), [](const FamItem& x, const FamItem& y) {
+        return x.key < y.key;
+      });
+      std::vector<std::vector<int>> traps;
+      size_t idx = 0;
+      const int min_f = d + 1;
+      while (idx < items.size()) {
+        size_t j = idx + 1;
+        while (j < items.size() && items[j].key == items[idx].key) ++j;
+        int len = static_cast<int>(j - idx);
+        if (len >= min_f && len < n) {
+          std::vector<int> f;
+          f.reserve(len);
+          for (size_t k = idx; k < j; ++k) f.push_back(items[k].a);
+          std::sort(f.begin(), f.end());
+          traps.push_back(std::move(f));
+        }
+        idx = j;
+      }
+      if (!traps.empty()) {
+        std::sort(traps.begin(), traps.end(), [](const auto& x, const auto& y) { return x.size() > y.size(); });
+        int ntest = std::min<int>(static_cast<int>(traps.size()), 4);
+        for (int ti = 0; ti < ntest; ++ti) {
+          if (!is_feasible_hard_core(traps[ti].data(), static_cast<int>(traps[ti].size()),
+                                     allowed, ah1, ah2, green_mask, d, feas_tt)) {
+            feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
+            return false;
+          }
+        }
+        if (traps.size() >= 2) {
+          std::vector<int> u = traps[0];
+          u.insert(u.end(), traps[1].begin(), traps[1].end());
+          std::sort(u.begin(), u.end());
+          u.erase(std::unique(u.begin(), u.end()), u.end());
+          if (static_cast<int>(u.size()) > static_cast<int>(traps[0].size()) &&
+              static_cast<int>(u.size()) < n && static_cast<int>(u.size()) <= 24) {
+            if (!is_feasible_hard_core(u.data(), static_cast<int>(u.size()),
+                                       allowed, ah1, ah2, green_mask, d, feas_tt)) {
+              feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
+              return false;
+            }
+          }
+        }
+      }
+    }
+
+    // 64-wide tiled scan over allowed guesses, keeping only locally feasible candidates sorted by (max_sub, est)
+    struct FCand { int max_sub; float est; int g; };
+    std::vector<FCand> cands;
+    cands.reserve(std::min<size_t>(allowed.size(), 512));
+
+    const int n_all = static_cast<int>(allowed.size());
+    constexpr int TILE = 64;
+    int tcnt[TILE * PATTERNS];
+    uint8_t tap[TILE * PATTERNS];
+    int tnp[TILE];
+    int g_tile[TILE];
+
+    for (int j0 = 0; j0 < n_all; j0 += TILE) {
+      int cnt = std::min(TILE, n_all - j0);
+      for (int j = 0; j < cnt; ++j) {
+        g_tile[j] = allowed[j0 + j];
+        tnp[j] = 0;
+        std::memset(&tcnt[j * PATTERNS], 0, PATTERNS * sizeof(int));
+      }
+      for (int i = 0; i < n; ++i) {
+        const uint8_t* row = &table_T[static_cast<size_t>(S[i]) * G_pad];
+        for (int j = 0; j < cnt; ++j) {
+          uint8_t p = row[g_tile[j]];
+          if (p == ALL_GREEN) continue;
+          int& c = tcnt[j * PATTERNS + p];
+          if (c == 0) tap[j * PATTERNS + tnp[j]++] = p;
+          c++;
+        }
+      }
+      for (int j = 0; j < cnt; ++j) {
+        int np = tnp[j];
+        int* cs = &tcnt[j * PATTERNS];
+        uint8_t* ps = &tap[j * PATTERNS];
+        if (np == 1 && cs[ps[0]] == n) continue;
+        int max_sub = 0;
+        float est = 0.0f;
+        bool imp = false;
+        for (int k = 0; k < np; ++k) {
+          uint8_t p = ps[k];
+          int sz = cs[p];
+          if (sz > max_sub) max_sub = sz;
+          if (sz >= 3) {
+            uint8_t ngm = green_mask | pat_green_mask_tbl[p];
+            int ng = __builtin_popcount(ngm);
+            if (ng == 4) {
+              if (sz > d - 1) { imp = true; break; }
+            } else if (lb_hard_size(sz, d - 1, hard_k_cap_from_gm(ngm)) >= INF) {
+              imp = true; break;
+            }
+          }
+          est += est_cost[sz];
+        }
+        if (imp) continue;
+        if (max_sub <= 2) {
+          feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 1, g_tile[j]);
+          return true;
+        }
+        cands.push_back({max_sub, est, g_tile[j]});
+      }
+    }
+
+    if (cands.empty()) {
+      feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
+      return false;
+    }
+    std::sort(cands.begin(), cands.end(), [](const FCand& x, const FCand& y) {
+      if (x.max_sub != y.max_sub) return x.max_sub < y.max_sub;
+      return x.est < y.est;
+    });
+
+    int bucket_counts[PATTERNS]; std::memset(bucket_counts, 0, sizeof(bucket_counts));
+    uint8_t active_pats[PATTERNS];
+    int bucket_offsets[PATTERNS], bucket_write[PATTERNS], order[PATTERNS];
+    uint8_t bucket_ngm[PATTERNS];
+    std::vector<int> packed(n);
+    std::vector<int> next_all_buf;
+
+    for (const auto& cand : cands) {
+      int g = cand.g;
+      int num_pats = 0;
+      for (int i = 0; i < n; ++i) {
+        uint8_t p = table_T[static_cast<size_t>(S[i]) * G_pad + g];
+        if (p == ALL_GREEN) continue;
+        if (bucket_counts[p] == 0) active_pats[num_pats++] = p;
+        bucket_counts[p]++;
+      }
+      int off = 0, unsolved_cnt = 0;
+      for (int k = 0; k < num_pats; ++k) {
+        uint8_t p = active_pats[k];
+        int sz = bucket_counts[p];
+        uint8_t ngm = green_mask | pat_green_mask_tbl[p];
+        bucket_ngm[k] = ngm;
+        bucket_offsets[k] = off;
+        bucket_write[p] = off;
+        off += sz;
+        if (sz >= 3 && __builtin_popcount(ngm) < 4) order[unsolved_cnt++] = k;
+      }
+      for (int i = 0; i < n; ++i) {
+        uint8_t p = table_T[static_cast<size_t>(S[i]) * G_pad + g];
+        if (p == ALL_GREEN) continue;
+        packed[bucket_write[p]++] = S[i];
+      }
+      // Test trap-prone 3-green buckets first, then largest buckets first!
+      std::sort(order, order + unsolved_cnt, [&](int x, int y) {
+        int gx = (__builtin_popcount(bucket_ngm[x]) == 3) ? 1 : 0;
+        int gy = (__builtin_popcount(bucket_ngm[y]) == 3) ? 1 : 0;
+        if (gx != gy) return gx > gy;
+        return bucket_counts[active_pats[x]] > bucket_counts[active_pats[y]];
+      });
+
+      bool all_ok = true;
+      if (d == 3) {
+        for (int ui = 0; ui < unsolved_cnt; ++ui) {
+          int k = order[ui];
+          uint8_t p = active_pats[k];
+          int sz = bucket_counts[p];
+          const int* B = &packed[bucket_offsets[k]];
+          if (!has_zero_col_hard_child(B, sz, allowed, g, p, bucket_ngm[k])) {
+            all_ok = false;
+            break;
+          }
+        }
+      } else {
+        for (int ui = 0; ui < unsolved_cnt; ++ui) {
+          int k = order[ui];
+          uint8_t p = active_pats[k];
+          int sz = bucket_counts[p];
+          const int* B = &packed[bucket_offsets[k]];
+          uint64_t nh1 = ah1, nh2 = ah2;
+          bool filt = filter_hard_hash(allowed, g, p, next_all_buf, nh1, nh2);
+          const auto& child_all = filt ? next_all_buf : allowed;
+          if (!is_feasible_hard_core(B, sz, child_all, nh1, nh2, bucket_ngm[k], d - 1, feas_tt)) {
+            all_ok = false;
+            break;
+          }
+        }
+      }
+      for (int k = 0; k < num_pats; ++k) bucket_counts[active_pats[k]] = 0;
+      if (all_ok) {
+        feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 1, g);
+        return true;
+      }
+    }
+    feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
+    return false;
   }
 
   int solve_exact_hard_core(const int* S,
@@ -4913,6 +5217,9 @@ int main(int argc, char** argv) {
   std::string hard_filter_out;
   int hard_filter_cap = INF;
   bool hard_filter_p2a_only = false;
+  bool feas_only = false;
+  int hard_feas_min_bucket = 0;
+  int hard_feas_max_bucket = 0;
 
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];
@@ -4928,6 +5235,9 @@ int main(int argc, char** argv) {
     else if (arg == "--hard-filter-out" && i + 1 < argc) hard_filter_out = argv[++i];
     else if (arg == "--hard-filter-cap" && i + 1 < argc) hard_filter_cap = std::stoi(argv[++i]);
     else if (arg == "--hard-filter-phase2a-only") hard_filter_p2a_only = true;
+    else if (arg == "--feas-only") feas_only = true;
+    else if (arg == "--hard-feas-min-bucket" && i + 1 < argc) hard_feas_min_bucket = std::stoi(argv[++i]);
+    else if (arg == "--hard-feas-max-bucket" && i + 1 < argc) hard_feas_max_bucket = std::stoi(argv[++i]);
     else if (arg == "--global") global_mode = true;
     else if (arg == "--hard") hard_mode = true;
     else if (arg == "--self-test") self_test = true;
@@ -5064,6 +5374,15 @@ int main(int argc, char** argv) {
                     << " lb1=" << lb1 << " bf=" << bf << "\n";
           return 1;
         }
+        SharedTT ftt(1u << 12);
+        uint64_t fah1 = 0, fah2 = 0;
+        solver.hash_allowed_vec(allowed_sub, fah1, fah2);
+        bool fg = solver.is_feasible_hard_core(pick_a.data(), na, allowed_sub, fah1, fah2, 0, d, ftt);
+        if (fg != (bf < INF)) {
+          std::cerr << "HARD FEAS MISMATCH trial=" << trial << " n=" << na << " d=" << d
+                    << " got=" << fg << " bf=" << bf << "\n";
+          return 1;
+        }
         SharedTT tt(1u << 12);
         Stats st;
         for (int beta : {INF, bf + 1, bf, std::max(1, bf - 1)}) {
@@ -5168,6 +5487,171 @@ int main(int argc, char** argv) {
               << " hard-mode oracle checks + " << lb2_checks
               << " LB2 soundness checks (init=" << std::fixed << std::setprecision(2) << init_ms << " ms)\n";
     return 0;
+  }
+
+  if (global_mode && hard_mode && feas_only) {
+    auto tg0 = std::chrono::steady_clock::now();
+    auto ranked = solver.rank_all_starters(pool);
+    std::vector<int> all_g_vec(solver.G);
+    std::iota(all_g_vec.begin(), all_g_vec.end(), 0);
+
+    std::vector<bool> filter_in_allowed(solver.G, true);
+    int filter_in_count = solver.G;
+    if (!hard_filter_in.empty()) {
+      filter_in_allowed.assign(solver.G, false);
+      filter_in_count = 0;
+      std::unordered_map<std::string, int> w2g;
+      w2g.reserve(solver.G * 2);
+      for (int g = 0; g < solver.G; ++g) w2g[solver.guesses[g]] = g;
+      std::ifstream fin(hard_filter_in);
+      if (!fin) { std::cerr << "Failed to open --hard-filter-in: " << hard_filter_in << "\n"; return 1; }
+      std::string w;
+      int off = 0;
+      while (fin >> w >> off) {
+        auto it = w2g.find(w);
+        if (it != w2g.end()) { filter_in_allowed[it->second] = true; filter_in_count++; }
+      }
+      std::cout << "Loaded --hard-filter-in (" << filter_in_count << "/" << solver.G << " starters)\n" << std::flush;
+    }
+
+    const bool dump_all = !hard_filter_out.empty();
+    SharedTT feas_tt(1u << 22);
+    std::atomic<int> next_r{0};
+    std::atomic<int> checked{0};
+    std::atomic<int> found_g{-1};
+    std::vector<int> feas_list;
+    std::mutex out_mu;
+
+    pool.run([&](int) {
+      std::vector<int> allowed_buf;
+      std::array<std::vector<int>, PATTERNS> b_arr;
+      int cnt[PATTERNS];
+      uint8_t ap[PATTERNS];
+      while (true) {
+        if (!dump_all && found_g.load(std::memory_order_relaxed) >= 0) break;
+        int r = next_r.fetch_add(1, std::memory_order_relaxed);
+        if (r >= solver.G) break;
+        int g = ranked[r].second;
+        if (!filter_in_allowed[g]) continue;
+
+        std::memset(cnt, 0, sizeof(cnt));
+        int nb = 0;
+        for (int a = 0; a < solver.A; ++a) {
+          uint8_t p = solver.table_T[static_cast<size_t>(a) * solver.G_pad + g];
+          if (p == ALL_GREEN) continue;
+          if (cnt[p] == 0) ap[nb++] = p;
+          cnt[p]++;
+        }
+        bool ok = !(nb == 1 && cnt[ap[0]] == solver.A);
+        if (ok) {
+          for (int i = 0; i < nb; ++i) {
+            uint8_t pat = ap[i];
+            int sz = cnt[pat];
+            if (sz <= 2) continue;
+            uint8_t gm = solver.pat_green_mask_tbl[pat];
+            int ng = __builtin_popcount(gm);
+            if (ng == 4 && sz > max_depth - 1) { ok = false; break; }
+            if (max_depth - 1 == 2 && sz > solver.hard_k_cap_from_gm(gm)) { ok = false; break; }
+          }
+        }
+        if (ok) {
+          for (int i = 0; i < nb; ++i) if (cnt[ap[i]] >= 3) b_arr[ap[i]].clear();
+          for (int a = 0; a < solver.A; ++a) {
+            uint8_t p = solver.table_T[static_cast<size_t>(a) * solver.G_pad + g];
+            if (p != ALL_GREEN && cnt[p] >= 3) b_arr[p].push_back(a);
+          }
+          // Sort trap buckets (3-green, 2-green, 1-green/yellow) BEFORE giant 00000 so infeasible starters fail fast!
+          std::vector<uint8_t> ord;
+          ord.reserve(nb);
+          for (int i = 0; i < nb; ++i) {
+            uint8_t pat = ap[i];
+            if (cnt[pat] >= 3 && __builtin_popcount(solver.pat_green_mask_tbl[pat]) < 4) ord.push_back(pat);
+          }
+          std::sort(ord.begin(), ord.end(), [&](uint8_t x, uint8_t y) {
+            int gx = __builtin_popcount(solver.pat_green_mask_tbl[x]);
+            int gy = __builtin_popcount(solver.pat_green_mask_tbl[y]);
+            if (gx != gy) return gx > gy;
+            // Non-zero pattern before 00000; smaller trap buckets first
+            if ((x == 0) != (y == 0)) return x != 0;
+            return cnt[x] < cnt[y];
+          });
+          for (uint8_t pat : ord) {
+            if (pat == 0 || cnt[pat] < 5) continue;
+            uint64_t ah1 = solver.all_g_h1, ah2 = solver.all_g_h2;
+            bool filt = solver.filter_hard_hash(all_g_vec, g, pat, allowed_buf, ah1, ah2);
+            const auto& allowed_p = filt ? allowed_buf : all_g_vec;
+            uint8_t gm = solver.pat_green_mask_tbl[pat];
+            if (solver.lb_hard_1ply(b_arr[pat], allowed_p, gm, max_depth - 1, 238) >= INF) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok) {
+            for (uint8_t pat : ord) {
+              uint8_t gm = solver.pat_green_mask_tbl[pat];
+              int ng = __builtin_popcount(gm);
+              if (hard_feas_min_bucket > 0 && (ng >= 2 || cnt[pat] < hard_feas_min_bucket)) {
+                continue;
+              }
+              if (hard_feas_max_bucket > 0 && ng < 2 && cnt[pat] > hard_feas_max_bucket) {
+                continue;
+              }
+              uint64_t ah1 = solver.all_g_h1, ah2 = solver.all_g_h2;
+              bool filt = solver.filter_hard_hash(all_g_vec, g, pat, allowed_buf, ah1, ah2);
+              const auto& allowed_p = filt ? allowed_buf : all_g_vec;
+              if (!solver.is_feasible_hard_core(b_arr[pat].data(), cnt[pat], allowed_p, ah1, ah2, gm, max_depth - 1, feas_tt)) {
+                ok = false;
+                break;
+              }
+            }
+          }
+        }
+        int dc = checked.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (ok) {
+          std::lock_guard<std::mutex> lk(out_mu);
+          feas_list.push_back(g);
+          if (!dump_all) {
+            int expected = -1;
+            if (found_g.compare_exchange_strong(expected, g)) {
+              double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - tg0).count();
+              std::cout << "FOUND FEASIBLE HARD STARTER [" << dict_id << " hard max-depth=" << max_depth
+                        << "]: " << solver.guesses[g] << " (after " << dc << "/" << filter_in_count
+                        << ", " << std::fixed << std::setprecision(2) << el << "s)\n" << std::flush;
+            }
+            break;
+          }
+        }
+        int step_log = (filter_in_count <= 2000) ? 100 : 500;
+        if (dc % step_log == 0) {
+          std::lock_guard<std::mutex> lk(out_mu);
+          double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - tg0).count();
+          std::cout << "  ... hard feasibility checked " << dc << "/" << filter_in_count
+                    << " (feasible=" << feas_list.size() << ", " << std::fixed << std::setprecision(1) << el << "s)\n"
+                    << std::flush;
+        }
+      }
+    });
+
+    double search_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tg0).count();
+    double wall_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_wall0).count();
+    if (dump_all) {
+      std::ofstream fout(hard_filter_out);
+      for (int g : feas_list) fout << solver.guesses[g] << " 0\n";
+      std::cout << "HARD FEASIBILITY FILTER DONE [" << dict_id << " hard max-depth=" << max_depth
+                << "]: feasible=" << feas_list.size() << "/" << filter_in_count
+                << " -> " << hard_filter_out << " | wall=" << std::fixed << std::setprecision(1) << wall_ms << " ms\n";
+      return 0;
+    }
+    if (found_g.load() >= 0) {
+      std::cout << "FEASIBLE [" << dict_id << " hard max-depth=" << max_depth << "]: "
+                << solver.guesses[found_g.load()] << " | wall=" << std::fixed << std::setprecision(1) << wall_ms << " ms\n";
+      return 0;
+    }
+    std::cout << "PROVEN GLOBALLY INFEASIBLE [" << dict_id << " hard max-depth=" << max_depth
+              << "]: 0/" << filter_in_count << " starters feasible (refuted=" << checked.load()
+              << ") | init=" << std::fixed << std::setprecision(2) << init_ms
+              << " ms search=" << search_ms << " ms wall=" << wall_ms << " ms\n";
+    return 2;
   }
 
   if (global_mode && hard_mode) {
@@ -5706,14 +6190,17 @@ int main(int argc, char** argv) {
 
     std::vector<HP1Starter> hp3_active;
     std::mutex hp3_mu;
-    // Stage 2b-pre skipped when Phase 2a already solved up to sz<=65 in Hard Mode!
-    if (false && best_tot_atomic.load() < INF && !hp2_active.empty()) {
-      SharedTT normal_tt(1u << 20);
+    // Stage 2b-pre: 100%-sound Compressed NEON Normal-mode exact LB on remaining large buckets (c_normal_6 <= c_hard_d!)
+    // Solves giant 00000 & large buckets in ~30ms via CoreEngine + partition-refinement compression instead of
+    // spending 30s each in un-compressed Hard Mode, refuting ~85% of hp2_active and removing ~200 fake slack!
+    if (best_tot_atomic.load() < INF && !hp2_active.empty()) {
+      const int norm_d = (max_depth == 5) ? 5 : (max_depth - 1); // c_normal_6 <= c_hard_5 (100% sound!)
+      SharedTT normal_tt(1u << 21);
       std::atomic<size_t> next_n{0};
       std::atomic<size_t> done_n{0};
       std::atomic<int> ref_norm{0};
       pool.run([&](int tid) {
-        SharedTT local_tt(1u << 15);
+        SharedTT local_tt(1u << 16);
         ThreadScratch& sc = scratches[tid];
         Stats st;
         while (true) {
@@ -5726,14 +6213,14 @@ int main(int argc, char** argv) {
           int nb = static_cast<int>(ps.buckets.size());
           std::vector<int> order(nb);
           std::iota(order.begin(), order.end(), 0);
+          // Tighten largest buckets FIRST (especially 00000!) where LB_2 gap is 150-250 guesses!
           std::sort(order.begin(), order.end(), [&](int x, int y) {
-            return ps.buckets[x].size() < ps.buckets[y].size();
+            return ps.buckets[x].size() > ps.buckets[y].size();
           });
           bool killed = false;
           for (int bi : order) {
             const auto& B = ps.buckets[bi];
             int sz = static_cast<int>(B.size());
-            if (sz > 180) continue;
             cur_best = best_tot_atomic.load(std::memory_order_relaxed);
             int old_lb = ps.blbs[bi];
             int rem_other = running - old_lb;
@@ -5742,7 +6229,7 @@ int main(int argc, char** argv) {
             uint64_t h1 = 0, h2 = 0;
             for (int a : B) { h1 ^= solver.z1[a]; h2 ^= solver.z2[a]; }
             TTValue e;
-            if (normal_tt.probe(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(max_depth - 1), e)) {
+            if (normal_tt.probe(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(norm_d), e)) {
               if (e.value > old_lb) {
                 running = rem_other + e.value;
                 ps.blbs[bi] = e.value;
@@ -5750,34 +6237,38 @@ int main(int argc, char** argv) {
               }
               if (e.bound == 1) continue;
             }
-            CoreEngine sub = solver.build_fast_subproblem(B, false);
+            CoreEngine sub = solver.build_fast_subproblem(B, sz >= 80);
+            if (sz >= 120) solver.compress_subproblem_in_place(sub, sc.compress_set);
             local_tt.next_gen();
             std::vector<int> all_s(sz);
             std::iota(all_s.begin(), all_s.end(), 0);
             Hash128 sh = sub.hash_subset(all_s.data(), sz);
             int ck = std::min(sub.K_max, root_k);
-            int min_qlb = sub.lb_size(sz, max_depth - 1, ck);
+            int min_qlb = sub.lb_size(sz, norm_d, ck);
             int ev = 0, eg = -1;
             int best_loc = child_beta;
-            bool done = sub.prepare_candidates(all_s.data(), sz, max_depth - 1, best_loc, ck, -1, sh, local_tt, sc, 0, st, ck, min_qlb, ev, eg);
+            bool done = sub.prepare_candidates(all_s.data(), sz, norm_d, best_loc, ck, -1, sh, local_tt, sc, 0, st, ck, min_qlb, ev, eg);
             if (done) {
               int c = ev;
-              if (c < child_beta) {
-                normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(max_depth - 1), 1, c,
+              if (c < best_loc && c < child_beta) {
+                normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(norm_d), 1, c,
                                 (eg >= 0) ? sub.local_g_to_global_g[eg] : -1);
                 if (c > ps.blbs[bi]) { running += (c - ps.blbs[bi]); ps.blbs[bi] = c; }
               } else {
-                normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(max_depth - 1), 2, child_beta, -1);
-                killed = true; break;
+                int lb_store = std::min(c, child_beta);
+                normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(norm_d), 2, lb_store, -1);
+                if (lb_store > ps.blbs[bi]) { running += (lb_store - ps.blbs[bi]); ps.blbs[bi] = lb_store; }
+                if (running >= cur_best || lb_store >= child_beta) { killed = true; break; }
               }
             } else {
               if (min_qlb > ps.blbs[bi]) {
-                normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(max_depth - 1), 2, min_qlb, -1);
+                normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(norm_d), 2, min_qlb, -1);
                 running += (min_qlb - ps.blbs[bi]);
                 ps.blbs[bi] = min_qlb;
                 if (running >= cur_best) { killed = true; break; }
               }
-              if (sz <= 55 && sc.cands[0].size() <= 400) {
+              const size_t cand_lim = (ps.pats[bi] == 0) ? 2000u : 2500u;
+              if (sc.cands[0].size() <= cand_lim) {
                 int bg = -1;
                 int exact_floor = std::max(min_qlb, 2 * sz);
                 int bc[PATTERNS]; std::memset(bc, 0, sizeof(bc));
@@ -5785,24 +6276,26 @@ int main(int argc, char** argv) {
                 auto cands_copy = sc.cands[0];
                 for (const auto& cand : cands_copy) {
                   if (cand.lb >= best_loc) continue;
-                  int r = sub.eval_candidate(all_s.data(), sz, max_depth - 1, cand.g, best_loc, ck, local_tt, sc, 0, st,
+                  int r = sub.eval_candidate(all_s.data(), sz, norm_d, cand.g, best_loc, ck, local_tt, sc, 0, st,
                                              bc, ap, bo, bw, bl, ord, nullptr, false, nullptr);
                   if (r < best_loc) { best_loc = r; bg = cand.g; if (best_loc <= exact_floor) break; }
                 }
                 if (bg >= 0 && best_loc < child_beta) {
-                  normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(max_depth - 1), 1, best_loc,
+                  normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(norm_d), 1, best_loc,
                                   sub.local_g_to_global_g[bg]);
                   if (best_loc > ps.blbs[bi]) { running += (best_loc - ps.blbs[bi]); ps.blbs[bi] = best_loc; }
                 } else {
-                  normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(max_depth - 1), 2, child_beta, -1);
-                  killed = true; break;
+                  int lb_store = std::min(best_loc, child_beta);
+                  normal_tt.store(h1, h2, static_cast<uint16_t>(sz), static_cast<uint8_t>(norm_d), 2, lb_store, -1);
+                  if (lb_store > ps.blbs[bi]) { running += (lb_store - ps.blbs[bi]); ps.blbs[bi] = lb_store; }
+                  if (running >= cur_best || lb_store >= child_beta) { killed = true; break; }
                 }
               }
             }
             if (running >= cur_best) { killed = true; break; }
           }
           size_t dn = done_n.fetch_add(1, std::memory_order_relaxed) + 1;
-          if (dn % 1000 == 0) {
+          if (dn % 500 == 0) {
             std::lock_guard<std::mutex> lk(best_mu);
             double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - tg0).count();
             std::cout << "  ... Hard Phase 2a-norm progress: " << dn << "/" << hp2_active.size()
@@ -5825,7 +6318,14 @@ int main(int argc, char** argv) {
                 << " | hard_survivors=" << hp2_active.size() << "\n" << std::flush;
     }
 
-    // Stage 2b: Exact Hard-Mode branch-and-bound on remaining large buckets (smallest-first, tight beta!)
+    // Stage 2b: Exact Hard-Mode branch-and-bound on remaining large buckets!
+    // When max_depth is 5 or 6 and best_tot < INF, first apply the 100%-sound (max_depth+1) relaxation
+    // (total_hard_{d+1}(rem) <= total_hard_d(rem)) so infeasible giant buckets never stall,
+    // then verify every surviving starter (< best_tot) at exact max_depth!
+    const bool use_hard_relax = ((max_depth == 5 || max_depth == 6) && best_tot < INF && !filter_dump_mode);
+    std::vector<HP1Starter> exact_relax_cands;
+    std::mutex relax_mu;
+    SharedTT relax_hard_tt(use_hard_relax ? (1u << 21) : 16u);
     {
       std::atomic<size_t> next_si{0};
       std::atomic<size_t> done_cnt{0};
@@ -5850,6 +6350,8 @@ int main(int argc, char** argv) {
             return ps.buckets[x].size() < ps.buckets[y].size();
           });
 
+          const int solve_d = use_hard_relax ? max_depth : (max_depth - 1);
+          SharedTT& use_tt = use_hard_relax ? relax_hard_tt : global_hard_tt;
           bool killed = false;
           for (int bi : order) {
             cur_best = best_tot_atomic.load(std::memory_order_relaxed);
@@ -5863,14 +6365,19 @@ int main(int argc, char** argv) {
             uint8_t gm = solver.pat_green_mask_tbl[ps.pats[bi]];
             int bg = -1;
             int c = solver.solve_exact_hard_core(ps.buckets[bi].data(), static_cast<int>(ps.buckets[bi].size()),
-                                                 allowed_p, ah1, ah2, gm, max_depth - 1, child_beta, 238, global_hard_tt, bg, st);
+                                                 allowed_p, ah1, ah2, gm, solve_d, child_beta, 238, use_tt, bg, st);
             if (c >= child_beta || c >= INF) { killed = true; break; }
             running = rem_other + c;
-            ps.blbs[bi] = c;
+            if (!use_hard_relax) ps.blbs[bi] = c;
+            else if (c > ps.blbs[bi]) ps.blbs[bi] = c;
             if (cur_best < INF && running >= cur_best) { killed = true; break; }
           }
           size_t dc = done_cnt.fetch_add(1, std::memory_order_relaxed) + 1;
-          if (!killed && filter_dump_mode && running < hard_filter_cap) {
+          if (!killed && use_hard_relax) {
+            ps.running_lb = running;
+            std::lock_guard<std::mutex> lk(relax_mu);
+            exact_relax_cands.push_back(std::move(ps));
+          } else if (!killed && filter_dump_mode && running < hard_filter_cap) {
             std::lock_guard<std::mutex> lk(filter_mu);
             filter_survivors.push_back({g, running - filter_in_offset[g]});
           } else if (!killed && !filter_dump_mode && running < best_tot_atomic.load(std::memory_order_relaxed)) {
@@ -5888,8 +6395,66 @@ int main(int argc, char** argv) {
             std::lock_guard<std::mutex> lk(best_mu);
             double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - tg0).count();
             std::cout << "  ... Hard Phase 2b progress: " << dc << "/" << hp2_active.size()
-                      << " (" << std::fixed << std::setprecision(1) << el << "s, best=" << best_tot << ")\n"
+                      << " (" << std::fixed << std::setprecision(1) << el << "s, best=" << best_tot
+                      << (use_hard_relax ? (", relax_pass=" + std::to_string(exact_relax_cands.size())) : "") << ")\n"
                       << std::flush;
+          }
+        }
+      });
+    }
+    if (use_hard_relax) {
+      std::sort(exact_relax_cands.begin(), exact_relax_cands.end(), [](const HP1Starter& x, const HP1Starter& y) {
+        return x.running_lb < y.running_lb;
+      });
+      std::cout << "Hard Phase 2b d=" << (max_depth + 1) << " relaxation done: " << exact_relax_cands.size()
+                << " starter(s) beat " << best_tot << " at d=" << (max_depth + 1)
+                << "; verifying at exact max-depth=" << max_depth << "...\n" << std::flush;
+      std::atomic<size_t> next_v{0};
+      pool.run([&](int) {
+        Stats st;
+        std::vector<int> allowed_buf;
+        while (true) {
+          size_t vi = next_v.fetch_add(1, std::memory_order_relaxed);
+          if (vi >= exact_relax_cands.size()) break;
+          auto& ps = exact_relax_cands[vi];
+          int cur_best = best_tot_atomic.load(std::memory_order_relaxed);
+          if (ps.running_lb >= cur_best) continue;
+          int g = ps.g;
+          int running = ps.running_lb;
+          int nb = static_cast<int>(ps.buckets.size());
+          std::vector<int> order(nb);
+          std::iota(order.begin(), order.end(), 0);
+          std::sort(order.begin(), order.end(), [&](int x, int y) {
+            return ps.buckets[x].size() < ps.buckets[y].size();
+          });
+          bool killed = false;
+          for (int bi : order) {
+            cur_best = best_tot_atomic.load(std::memory_order_relaxed);
+            int old_lb = ps.blbs[bi];
+            int rem_other = running - old_lb;
+            int child_beta = cur_best - rem_other;
+            if (child_beta <= old_lb) { killed = true; break; }
+            uint64_t ah1 = solver.all_g_h1, ah2 = solver.all_g_h2;
+            bool filt = solver.filter_hard_hash(all_g_vec, g, ps.pats[bi], allowed_buf, ah1, ah2);
+            const auto& allowed_p = filt ? allowed_buf : all_g_vec;
+            uint8_t gm = solver.pat_green_mask_tbl[ps.pats[bi]];
+            int bg = -1;
+            int c = solver.solve_exact_hard_core(ps.buckets[bi].data(), static_cast<int>(ps.buckets[bi].size()),
+                                                 allowed_p, ah1, ah2, gm, max_depth - 1, child_beta, 238, global_hard_tt, bg, st);
+            if (c >= child_beta || c >= INF) { killed = true; break; }
+            running = rem_other + c;
+            if (running >= cur_best) { killed = true; break; }
+          }
+          if (!killed && running < best_tot_atomic.load(std::memory_order_relaxed)) {
+            std::lock_guard<std::mutex> lk(best_mu);
+            if (running < best_tot_atomic.load(std::memory_order_relaxed)) {
+              best_tot_atomic.store(running, std::memory_order_relaxed);
+              best_tot = running;
+              best_g = g;
+              std::cout << "  NEW GLOBAL HARD MAX-" << max_depth << " BEST " << solver.guesses[g] << " total=" << best_tot
+                        << " avg=" << std::fixed << std::setprecision(5) << (static_cast<double>(best_tot) / solver.A)
+                        << "\n" << std::flush;
+            }
           }
         }
       });

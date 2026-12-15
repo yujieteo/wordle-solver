@@ -3,19 +3,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "=== 1. Build exact_minisum and run brute-force oracle self-test ==="
-make solver/exact_minisum
+echo "=== 1. Build exact_minisum & prove_hard_lb and run brute-force oracle self-test ==="
+make solver/exact_minisum solver/prove_hard_lb
 ./solver/exact_minisum \
   --guesses data/words-all-14855.txt \
   --answers data/words-orig-2315.txt \
   --self-test
 
-echo "=== 2. Verify SHA-256 checksums and all 108 packaged trees ==="
+echo "=== 2. Verify SHA-256 checksums and all 115 packaged trees ==="
 shasum -a 256 -c proofs/SHA256SUMS.txt
 python3 solver/verify.py
 
-echo "=== 3. Zero-pruning exact all-14,855 lower-bound proof on all-14855 Normal Mode ==="
+echo "=== 3. Zero-pruning exact all-14,855 lower-bound proofs on all-14855 (Normal >= 6 & Hard >= 7) ==="
 python3 solver/prove_minimax_bounds.py
+./solver/prove_hard_lb --words data/words-all-14855.txt --min-fam 6 --two-ply-target 9
 
 echo "=== 4. Exhaustive all-14,855 depth-4 infeasibility proofs (Normal -> implies Hard) ==="
 ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --dict orig-2315 --max-depth 4 --global || test $? -eq 2
@@ -33,5 +34,7 @@ echo "=== 6. Exhaustive all-14,855 Hard Mode global optima ==="
 ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --dict orig-2315 --hard --max-depth 6 --global --word salet
 ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-orig-2315.txt --dict orig-2315 --hard --max-depth 5 --global --word palet
 ./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-nyt-2983.txt --dict nyt-2983 --hard --max-depth 6 --global --word least
+./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-nyt-2983.txt --dict nyt-2983 --hard --max-depth 5 --global --word slipt
+./solver/exact_minisum --guesses data/words-all-14855.txt --answers data/words-nyt-3209.txt --dict nyt-3209 --hard --max-depth 6 --global --word tarse
 
 echo "ALL EXHAUSTIVE PROOFS REPRODUCED SUCCESSFULLY."
