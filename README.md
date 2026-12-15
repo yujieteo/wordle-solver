@@ -6,36 +6,34 @@ A remake of [Jonathan Olson's Wordle Solver](https://jonathanolson.net/wordle-so
 - Exhaustive proof certificates & checksums: [`proofs/PROOF_SUMMARY.md`](proofs/PROOF_SUMMARY.md) · [`proofs/SHA256SUMS.txt`](proofs/SHA256SUMS.txt) · [`solver/reproduce_proofs.sh`](solver/reproduce_proofs.sh)
 - Last updated: `2026-12-15` (`2026-12-15T14:29:52Z`) · NYT dictionary snapshot: `2026-06-03`
 
-## How to read the numbers (min, max, lower bound, upper bound)
+## How to read the tables
 
-- **Minimum guesses (single game):** Always **1** if the secret word happens to be your opener.
-- **Minimum average guesses:** The lowest average number of guesses across every word in the dictionary (assuming each answer is equally likely), subject to winning every word within the tree's guess cap.
-- **Maximum guesses (worst-case guaranteed win):** The fewest guesses that still **guarantees winning against every word in the dictionary** under optimal play — even if an adversary chooses the hardest possible word at every turn.
-- **Lower bound (≥):** Mathematically proven impossible to do better — **all 14,855 valid starting words** have been checked and refuted below this value with zero beam pruning.
-- **Upper bound (≤):** We built and independently verified (`solver/verify.py`) a complete decision tree covering 100% of the dictionary at this value.
-- **Proven global optimum (Lower = Upper across all 14,855 starters):** No starting word or strategy in the entire 14,855-word game can beat this number.
-- **Exact for fixed starter only:** Proven optimal *given that specific opening word*, not exhaustively proven across all 14,855 starters.
-- **All-14,855-scanned tree (beam upper bound):** All 14,855 valid starters were evaluated, and top discoveries were refined with full-vocabulary beam search; a wider or zero-pruning global search could still improve the average or worst-case depth.
+- **Avg & Total:** Mean guesses and total guesses across every word in the dictionary (assuming uniform answers). In a single lucky game, the minimum is always **1**.
+- **Max & Words at max:** The worst-case guess count guaranteed to win every word in the dictionary, and how many words take that many guesses.
+- **Max lower bound vs. Max upper bound:** **Lower bound** is proven impossible to beat across *all 14,855 valid starters* (zero beam pruning). **Upper bound** is the lowest guaranteed max achieved by a verified tree (`solver/verify.py`). Whenever **lower bound = upper bound**, the worst-case max is proven exact.
+- **Status labels:**
+  - **Proven optimal:** Proven globally best across all 14,855 starters (zero pruning).
+  - **Exact (starter):** Proven best for that fixed opening word only.
+  - **Max proven; beam:** Worst-case `Max` is proven globally exact across all 14,855 starters; `Avg` and `Words at max` come from a verified beam tree.
+  - **Scanned (14,855):** All 14,855 starters were scanned and top candidates were refined with verified beam search; not a zero-pruning global proof.
+  - **Verified beam:** Complete verified decision tree from beam search (100% coverage and exact Hard Mode legality checked).
 
 ## Summary across all four dictionaries (14,855 valid guesses)
 
-| Dictionary | Rules | Guaranteed win (worst-case max) | Best average (within 6 guesses) | Best average (at min worst-case) | Exhaustive across all 14,855 starters? |
-| --- | --- | --- | --- | --- | --- |
-| Classic Wordle (`orig-2315`, 2,315 words) | Normal | **5** (0/14,855 win in 4) | **`TARSE` 3.41555** (7,907 · max 6) | **`TARSE` 3.41641** (7,909 · max 5) | **Yes — all 14,855 proven** (max-4 infeas, max-5 & max-6 opt) |
-| Classic Wordle (`orig-2315`, 2,315 words) | Hard | **5** (0/14,855 win in 4) | **`SALET` 3.50756** (8,120 · max 6) | **`PALET` 3.54168** (8,199 · max 5) | **Yes — all 14,855 proven** (max-4 infeas, max-5 & max-6 opt) |
-| NYT 2026 core (`nyt-2983`, 2,983 words) | Normal | **5** (0/14,855 win in 4) | **`TARSE` 3.51123** (10,474 · max 6) | **`TARSE` 3.51224** (10,477 · max 5) | **Yes — all 14,855 proven** (max-4 infeas, max-5 & max-6 opt) |
-| NYT 2026 core (`nyt-2983`, 2,983 words) | Hard | **5** (0/14,855 win in 4) | **`LEAST` 3.61683** (10,789 · max 6) | **`SLIPT` 3.67583** (10,965 · max 5) | **Yes — all 14,855 proven** (max-4 infeas, max-5 `SLIPT` & max-6 `LEAST` opt) |
-| NYT 2026 expanded (`nyt-3209`, 3,209 words) | Normal | **5** (0/14,855 win in 4) | **`TARSE` 3.55625** (11,412 · max 6) | **`TARSE` 3.56030** (11,425 · max 5) | **Yes — all 14,855 proven** (max-4 infeas, max-5 & max-6 opt) |
-| NYT 2026 expanded (`nyt-3209`, 3,209 words) | Hard | **5 or 6** (≥ 5 proven; 14,345/14,855 refuted at max 5 + 0/4,498 beam-feasible; ≤ 6 verified) | **`TARSE` 3.68713** (11,832 · max 6) | `CLAMP` 3.78062 (12 in 6) | **Yes for max-6 opt (`TARSE` 11,832)** & max-4 infeas; max-5 refuted on 96.6% exact + 100% beam |
-| All NYT valid words (`all-14855`, 14,855 words) | Normal | **6** (0/14,855 win in 5) | `TARNS` 4.11882 (max 6) · `TARES` 4.10104 (max 7) | `TARNS` 4.11882 · `LANTS` 4.12992 · `LARNT` 4.14702 (all max 6, 0 sevens) | **Yes for worst-case = 6** (`prove_minimax_bounds.py` + verified max-6 trees); all 14,855 starters scanned for avg (beam upper bounds) |
-| All NYT valid words (`all-14855`, 14,855 words) | Hard | **7–11** (**≥ 7 proven**; 0/14,855 win in 6; ≤ 11 verified) | — (**proven impossible in 6**) | `THUMB` 4.59993 (**16** in 11) · `TRUMP` 4.51693 (19 in 11) · `TROMP` **4.44719** (avg, max 12) | **Yes for lower bound ≥ 7** (`prove_hard_lb`, zero pruning); all 14,855 starters scanned for upper bounds |
+| Dictionary | Mode | Max lower bound | Max upper bound | Best starter (≤6) | Avg (≤6) | Status |
+| --- | --- | ---: | ---: | --- | ---: | --- |
+| Classic (2,315) | Normal | 5 | 5 | `TARSE` | 3.41555 | Proven optimal |
+| Classic (2,315) | Hard | 5 | 5 | `SALET` | 3.50756 | Proven optimal |
+| NYT core (2,983) | Normal | 5 | 5 | `TARSE` | 3.51123 | Proven optimal |
+| NYT core (2,983) | Hard | 5 | 5 | `LEAST` | 3.61683 | Proven optimal |
+| NYT expanded (3,209) | Normal | 5 | 5 | `TARSE` | 3.55625 | Proven optimal |
+| NYT expanded (3,209) | Hard | 5 | 6 | `TARSE` | 3.68713 | Avg proven; max 5–6 |
+| All NYT (14,855) | Normal | 6 | 6 | `TARNS` | 4.11882 | Max proven; avg beam |
+| All NYT (14,855) | Hard | 7 | 11 | — | — | Max ≥7 proven (≤6 impossible) |
 
-### Why all 14,855 words always win in 6 in Normal Mode — and why Hard Mode needs ≥ 7
-
-Earlier pages and shortlists only tested average-case starters like `SALET` and `TARES` on `all-14855`, which hit **max 7**. Our zero-pruning exact proofs across **all 14,855 valid guesses** establish the complete picture:
-
-1. **Normal Mode exact minimax = 6 (`solver/prove_minimax_bounds.py`):** The 19-word `_ills` family (`bills, cills, dills, fills, gills, hills, jills, kills, lills, mills, nills, pills, rills, sills, tills, vills, wills, yills, zills`) can be split by at most 5 words per probe (at most 9 in 2 probes, and **no 4 probes cover ≥ 18/19**). Therefore **no starter out of all 14,855 can guarantee winning in ≤ 5 guesses** (exact lower bound = **6**). Furthermore, **5,272 / 14,855** starters — including `SALET`, `TARES`, and `TARSE` — hit only ≤ 2 `_ills` words on Turn 1 and are mathematically forced to **max ≥ 7**. Openers that hit 3–4 `_ills` words on Turn 1 — **`TARNS`** (`4.11882` avg, 445 sixes), **`LANTS`** (`4.12992` avg, 411 sixes), and **`LARNT`** (`4.14702` avg, 370 sixes) — all achieve independently verified **max 6 (zero sevens)** across all 14,855 words.
-2. **Hard Mode exact minimax ≥ 7 (`solver/prove_hard_lb.cpp`):** Exact zero-pruning 3-ply multi-step Hard Mode DP across all 814 1-position families of size ≥ 6 proves that **0 / 14,855 starters** can guarantee winning `all-14855` Hard Mode in 6 guesses (`14,850 / 14,855` refuted in 1 ply; all 5 remaining — `abuzz`, `bwazi`, `fezzy`, `jazzy`, `thumb` — refuted in 2–3 plies; `14,619 / 14,855` proven ≥ 8; `7,219 / 14,855` proven ≥ 11). Scanning all 14,855 starters (`solver/scan_all_14855.cpp`) then discovered **`TROMP`** (`4.44719` Hard avg, max 12 — beating shortlist `CRAMP` 4.50441 by 850 guesses) and **`THUMB`** (max 11, **16** elevens — beating shortlist `THUMP` 19 elevens).
+- **NYT expanded (3,209) Hard:** `TARSE` (3.68713, total 11,832) is proven globally optimal within 6 guesses; at max 5, 14,345 / 14,855 starters (96.6%) are exact-refuted and 0 / 4,498 remaining candidates pass wide-beam search.
+- **All NYT (14,855) Normal:** Exact minimax = **6** (`solver/prove_minimax_bounds.py` proves 0/14,855 starters win in 5 via the 19-word `_ills` family; 5,272/14,855 starters including `SALET`, `TARES`, and `TARSE` are forced to ≥7). Openers that probe 3–4 `_ills` words — `TARNS` (4.11882), `LANTS` (4.12992), and `LARNT` (4.14702, fewest sixes: 370) — all achieve verified max 6 with zero sevens.
+- **All NYT (14,855) Hard:** Exact zero-pruning 3-ply DP (`solver/prove_hard_lb.cpp`) across all 814 1-position families ≥6 proves 0/14,855 starters win in 6 (lower bound ≥7; 14,619/14,855 proven ≥8; 7,219/14,855 proven ≥11). Scanning all 14,855 starters (`solver/scan_all_14855.cpp`) discovered `THUMB` (max 11, 16 elevens), `TRUMP` (max 11, 4.51693 avg), and `TROMP` (4.44719 avg, max 12 — beating shortlist `CRAMP` 4.50441 by 850 guesses).
 
 ## Solvers & proof tools
 
@@ -48,91 +46,91 @@ Earlier pages and shortlists only tested average-case starters like `SALET` and 
 
 All **115** trees in `trees/` are independently verified word-by-word by `solver/verify.py`, including exact NYT Hard Mode legality (green letters stay fixed; every green and yellow letter appears at least as many times in all later guesses).
 
-### NYT 2026 expanded (`nyt-3209`, 3,209 answers, 14,855 guesses)
+### Classic (`orig-2315`, 2,315 Josh Wardle answers, 14,855 guesses)
 
-| Category | Starter | Total | Avg guesses | Max | Worst-case words | Proof status |
-| --- | --- | ---: | ---: | ---: | --- | --- |
-| Normal avg (max 6) | `TARSE` | 11,412 | 3.55625 | 6 | 11 in 6 | **Proven global optimum (all 14,855 starters)** |
-| Normal avg (max 6) | `SALET` | 11,433 | 3.56279 | 6 | 8 in 6 | Exact for fixed starter |
-| Normal avg (max 6) | `CARET` | 11,439 | 3.56466 | 6 | 13 in 6 | Exact for fixed starter |
-| Normal avg (max 6) | `TRACE` | 11,472 | 3.57495 | 6 | 17 in 6 | Exact for fixed starter |
-| Normal avg (max 6) | `SLATE` | 11,477 | 3.57650 | 6 | 20 in 6 | Exact for fixed starter |
-| Normal avg (max 6) | `CRANE` | 11,491 | 3.58087 | 6 | 17 in 6 | Exact for fixed starter |
-| Normal max-5 (min avg) | `TARSE` | 11,425 | 3.56030 | 5 | 238 in 5 (0 sixes) | **Proven global max-5 avg optimum (all 14,855 starters)** |
-| Normal max-5 (min leaves) | `RATED` | 11,573 | 3.60642 | 5 | 106 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Normal max-5 (min leaves) | `RATEL` | 11,551 | 3.59956 | 5 | 107 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Normal max-5 (min leaves) | `TALER` | 11,555 | 3.60081 | 5 | 110 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Normal max-5 (min leaves) | `ALTER` | 11,579 | 3.60829 | 5 | 111 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Normal max-5 (min leaves) | `CARET` | 11,501 | 3.58398 | 5 | 126 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Normal max-5 (min leaves) | `SALET` | 11,485 | 3.57900 | 5 | 139 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Hard avg (max 6) | `TARSE` | 11,832 | 3.68713 | 6 | 75 in 6 (0 sevens) | **Proven global optimum (all 14,855 starters)** |
-| Hard avg (max 6) | `RANTS` | 11,908 | 3.71081 | 6 | 72 in 6 (0 sevens) | Exact for fixed starter |
-| Hard avg (max 6) | `PLAIT` | 11,910 | 3.71144 | 6 | 63 in 6 (0 sevens) | Exact for fixed starter |
-| Hard avg (max 6) | `CRAMP` | 12,052 | 3.75569 | 6 | 51 in 6 (0 sevens) | Exact for fixed starter |
-| Hard minimax | `CLAMP` | 12,132 | 3.78062 | 6 | 12 in 6 (0 sevens) | Verified tree (minimax beam; 14,345/14,855 refuted at max 5) |
-| Hard minimax | `CRAMP` | 12,143 | 3.78404 | 6 | 20 in 6 (0 sevens) | Verified tree (minimax beam) |
-| Hard minimax | `TRAMP` | 12,073 | 3.76223 | 6 | 20 in 6 (0 sevens) | Verified tree (minimax beam) |
-| Hard minimax | `RANTS` | 11,960 | 3.72702 | 6 | 26 in 6 (0 sevens) | Verified tree (minimax beam) |
+| Mode | Objective | Starter | Avg | Total | Max | Words at max | Status |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| Normal | Best avg (≤6) | `TARSE` | 3.41555 | 7,907 | 6 | 1 | Proven optimal |
+| Normal | Min max (avg) | `TARSE` | 3.41641 | 7,909 | 5 | 69 | Proven optimal |
+| Normal | Best avg (≤6) | `SALET` | 3.41987 | 7,917 | 5 | 78 | Exact (starter) |
+| Normal | Best avg (≤6) | `SLATE` | 3.42203 | 7,922 | 6 | 4 | Exact (starter) |
+| Hard | Best avg (≤6) | `SALET` | 3.50756 | 8,120 | 6 | 15 | Proven optimal |
+| Hard | Best avg (≤6) | `TARSE` | 3.51793 | 8,144 | 6 | 18 | Exact (starter) |
+| Hard | Min max (avg) | `PALET` | 3.54168 | 8,199 | 5 | 173 | Proven optimal |
+
+### NYT core (`nyt-2983`, 2,983 answers without `-ED`, 14,855 guesses)
+
+| Mode | Objective | Starter | Avg | Total | Max | Words at max | Status |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| Normal | Best avg (≤6) | `TARSE` | 3.51123 | 10,474 | 6 | 4 | Proven optimal |
+| Normal | Best avg (≤6) | `SALET` | 3.52129 | 10,504 | 6 | 2 | Exact (starter) |
+| Normal | Best avg (≤6) | `SLATE` | 3.52129 | 10,504 | 6 | 7 | Exact (starter) |
+| Normal | Best avg (≤6) | `TRACE` | 3.52497 | 10,515 | 6 | 11 | Exact (starter) |
+| Normal | Min max (avg) | `TARSE` | 3.51224 | 10,477 | 5 | 167 | Proven optimal |
+| Normal | Min max (leaves) | `RATED` | 3.58398 | 10,691 | 5 | 64 | Max proven; beam |
+| Normal | Min max (leaves) | `RATEL` | 3.57124 | 10,653 | 5 | 71 | Max proven; beam |
+| Normal | Min max (leaves) | `SALET` | 3.53838 | 10,555 | 5 | 81 | Max proven; beam |
+| Hard | Best avg (≤6) | `LEAST` | 3.61683 | 10,789 | 6 | 35 | Proven optimal |
+| Hard | Best avg (≤6) | `SALET` | 3.62286 | 10,807 | 6 | 35 | Exact (starter) |
+| Hard | Best avg (≤6) | `TARSE` | 3.62588 | 10,816 | 6 | 47 | Exact (starter) |
+| Hard | Best avg (≤6) | `CRAMP` | 3.70499 | 11,052 | 6 | 37 | Exact (starter) |
+| Hard | Min max (avg) | `SLIPT` | 3.67583 | 10,965 | 5 | 354 | Proven optimal |
+| Hard | Min max (avg) | `PLOAT` | 3.69695 | 11,028 | 5 | 390 | Exact (starter) |
+| Hard | Min max (leaves) | `SCAMP` | 3.74422 | 11,169 | 6 | 2 | Verified beam |
+| Hard | Min max (leaves) | `CLAMP` | 3.71338 | 11,077 | 6 | 4 | Verified beam |
+| Hard | Min max (leaves) | `CHOMP` | 3.80221 | 11,342 | 6 | 5 | Verified beam |
+| Hard | Min max (leaves) | `PLAIT` | 3.67784 | 10,971 | 6 | 6 | Verified beam |
+
+### NYT expanded (`nyt-3209`, 3,209 answers, 14,855 guesses)
+
+| Mode | Objective | Starter | Avg | Total | Max | Words at max | Status |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| Normal | Best avg (≤6) | `TARSE` | 3.55625 | 11,412 | 6 | 11 | Proven optimal |
+| Normal | Best avg (≤6) | `SALET` | 3.56279 | 11,433 | 6 | 8 | Exact (starter) |
+| Normal | Best avg (≤6) | `CARET` | 3.56466 | 11,439 | 6 | 13 | Exact (starter) |
+| Normal | Best avg (≤6) | `TRACE` | 3.57495 | 11,472 | 6 | 17 | Exact (starter) |
+| Normal | Best avg (≤6) | `SLATE` | 3.57650 | 11,477 | 6 | 20 | Exact (starter) |
+| Normal | Best avg (≤6) | `CRANE` | 3.58087 | 11,491 | 6 | 17 | Exact (starter) |
+| Normal | Min max (avg) | `TARSE` | 3.56030 | 11,425 | 5 | 238 | Proven optimal |
+| Normal | Min max (leaves) | `RATED` | 3.60642 | 11,573 | 5 | 106 | Max proven; beam |
+| Normal | Min max (leaves) | `RATEL` | 3.59956 | 11,551 | 5 | 107 | Max proven; beam |
+| Normal | Min max (leaves) | `TALER` | 3.60081 | 11,555 | 5 | 110 | Max proven; beam |
+| Normal | Min max (leaves) | `ALTER` | 3.60829 | 11,579 | 5 | 111 | Max proven; beam |
+| Normal | Min max (leaves) | `CARET` | 3.58398 | 11,501 | 5 | 126 | Max proven; beam |
+| Normal | Min max (leaves) | `SALET` | 3.57900 | 11,485 | 5 | 139 | Max proven; beam |
+| Hard | Best avg (≤6) | `TARSE` | 3.68713 | 11,832 | 6 | 75 | Proven optimal |
+| Hard | Best avg (≤6) | `RANTS` | 3.71081 | 11,908 | 6 | 72 | Exact (starter) |
+| Hard | Best avg (≤6) | `PLAIT` | 3.71144 | 11,910 | 6 | 63 | Exact (starter) |
+| Hard | Best avg (≤6) | `CRAMP` | 3.75569 | 12,052 | 6 | 51 | Exact (starter) |
+| Hard | Min max (leaves) | `CLAMP` | 3.78062 | 12,132 | 6 | 12 | Verified beam |
+| Hard | Min max (leaves) | `CRAMP` | 3.78404 | 12,143 | 6 | 20 | Verified beam |
+| Hard | Min max (leaves) | `TRAMP` | 3.76223 | 12,073 | 6 | 20 | Verified beam |
+| Hard | Min max (leaves) | `RANTS` | 3.72702 | 11,960 | 6 | 26 | Verified beam |
 
 Note: `SALET`, `TALER`, `ALTER`, `RATEL`, `PALET`, and `TALES` are all proven infeasible within 6 guesses in Hard Mode on `nyt-3209` due to `-ED` past-tense families.
 
-### NYT 2026 core (`nyt-2983`, 2,983 answers without `-ED`, 14,855 guesses)
+### All NYT (`all-14855`, 14,855 answers, 14,855 guesses)
 
-| Category | Starter | Total | Avg guesses | Max | Worst-case words | Proof status |
-| --- | --- | ---: | ---: | ---: | --- | --- |
-| Normal avg (max 6) | `TARSE` | 10,474 | 3.51123 | 6 | 4 in 6 | **Proven global optimum (all 14,855 starters)** |
-| Normal avg (max 6) | `SALET` | 10,504 | 3.52129 | 6 | 2 in 6 | Exact for fixed starter |
-| Normal avg (max 6) | `SLATE` | 10,504 | 3.52129 | 6 | 7 in 6 | Exact for fixed starter |
-| Normal avg (max 6) | `TRACE` | 10,515 | 3.52497 | 6 | 11 in 6 | Exact for fixed starter |
-| Normal max-5 (min avg) | `TARSE` | 10,477 | 3.51224 | 5 | 167 in 5 (0 sixes) | **Proven global max-5 avg optimum (all 14,855 starters)** |
-| Normal max-5 (min leaves) | `RATED` | 10,691 | 3.58398 | 5 | 64 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Normal max-5 (min leaves) | `RATEL` | 10,653 | 3.57124 | 5 | 71 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Normal max-5 (min leaves) | `SALET` | 10,555 | 3.53838 | 5 | 81 in 5 (0 sixes) | Verified tree (minimax beam; max=5 proven exact) |
-| Hard avg (max 6) | `LEAST` | 10,789 | 3.61683 | 6 | 35 in 6 (0 sevens) | **Proven global optimum (all 14,855 starters)** |
-| Hard avg (max 6) | `SALET` | 10,807 | 3.62286 | 6 | 35 in 6 (0 sevens) | Exact for fixed starter |
-| Hard avg (max 6) | `TARSE` | 10,816 | 3.62588 | 6 | 47 in 6 (0 sevens) | Exact for fixed starter |
-| Hard avg (max 6) | `CRAMP` | 11,052 | 3.70499 | 6 | 37 in 6 (0 sevens) | Exact for fixed starter |
-| Hard max-5 (min avg) | `SLIPT` | 10,965 | 3.67583 | 5 | 354 in 5 (0 sixes) | **Proven global max-5 Hard optimum (all 14,855 starters)** |
-| Hard max-5 (guaranteed 5) | `PLOAT` | 11,028 | 3.69695 | 5 | 390 in 5 (0 sixes) | Exact for fixed starter |
-| Hard minimax (max 6) | `SCAMP` | 11,169 | 3.74422 | 6 | 2 in 6 (0 sevens) | Verified tree (minimax beam) |
-| Hard minimax (max 6) | `CLAMP` | 11,077 | 3.71338 | 6 | 4 in 6 (0 sevens) | Verified tree (minimax beam) |
-| Hard minimax (max 6) | `CHOMP` | 11,342 | 3.80221 | 6 | 5 in 6 (0 sevens) | Verified tree (minimax beam) |
-| Hard minimax (max 6) | `PLAIT` | 10,971 | 3.67784 | 6 | 6 in 6 (0 sevens) | Verified tree (minimax beam) |
-
-### Classic Wordle (`orig-2315`, 2,315 Josh Wardle answers, 14,855 guesses)
-
-| Category | Starter | Total | Avg guesses | Max | Worst-case words | Proof status |
-| --- | --- | ---: | ---: | ---: | --- | --- |
-| Normal avg (max 6) | `TARSE` | 7,907 | 3.41555 | 6 | 1 in 6 | **Proven global optimum (all 14,855 starters)** |
-| Normal max-5 (min avg) | `TARSE` | 7,909 | 3.41641 | 5 | 69 in 5 (0 sixes) | **Proven global max-5 avg optimum (all 14,855 starters)** |
-| Normal avg (max 6) | `SALET` | 7,917 | 3.41987 | 5 | 78 in 5 (0 sixes) | Exact for fixed starter |
-| Normal avg (max 6) | `SLATE` | 7,922 | 3.42203 | 6 | 4 in 6 | Exact for fixed starter |
-| Hard avg (max 6) | `SALET` | 8,120 | 3.50756 | 6 | 15 in 6 (0 sevens) | **Proven global optimum (all 14,855 starters)** |
-| Hard avg (max 6) | `TARSE` | 8,144 | 3.51793 | 6 | 18 in 6 (0 sevens) | Exact for fixed starter |
-| Hard max-5 (min avg) | `PALET` | 8,199 | 3.54168 | 5 | 173 in 5 (0 sixes) | **Proven global max-5 Hard optimum (all 14,855 starters)** |
-
-### All NYT valid words (`all-14855`, 14,855 answers, 14,855 guesses)
-
-| Category | Starter | Total | Avg guesses | Max | Worst-case words | Proof status |
-| --- | --- | ---: | ---: | ---: | --- | --- |
-| Normal minimax (guaranteed 6!) | `TARNS` | 61,185 | 4.11882 | **6** | 445 in 6 (0 sevens) | **Max = 6 proven exact across all 14,855**; avg is beam upper bound |
-| Normal minimax (guaranteed 6!) | `LANTS` | 61,350 | 4.12992 | **6** | 411 in 6 (0 sevens) | **Max = 6 proven exact across all 14,855**; avg is beam upper bound |
-| Normal minimax (guaranteed 6!) | `LARNT` | 61,604 | 4.14702 | **6** | 370 in 6 (0 sevens) | **Max = 6 proven exact across all 14,855**; avg is beam upper bound |
-| Normal avg (unconstrained) | `TARES` | 60,921 | 4.10104 | 7 | 19 in 7 | All-14,855-scanned beam upper bound (`TARES` proven forced to max ≥ 7) |
-| Normal avg (unconstrained) | `TARNS` | 60,923 | 4.10118 | 7 | 15 in 7 | All-14,855-scanned beam upper bound |
-| Normal avg (unconstrained) | `SALET` | 61,077 | 4.11154 | 7 | 4 in 7 | Verified tree (`SALET` proven forced to max ≥ 7) |
-| Normal avg (unconstrained) | `SLATE` | 61,310 | 4.12723 | 7 | 6 in 7 | Verified tree |
-| Normal avg (unconstrained) | `TARSE` | 61,487 | 4.13915 | 8 | 1 in 8 | Verified tree (`TARSE` proven forced to max ≥ 7) |
-| Normal avg (unconstrained) | `TRACE` | 61,728 | 4.15537 | 7 | 9 in 7 | Verified tree |
-| Hard avg | `TROMP` | 66,063 | 4.44719 | 12 | 2 in 12 | All-14,855-scanned beam upper bound (beats `CRAMP` by 850 guesses) |
-| Hard avg | `PRENT` | 66,131 | 4.45177 | 15 | 1 in 15 | All-14,855-scanned beam upper bound |
-| Hard avg | `CRAMP` | 66,913 | 4.50441 | 13 | 1 in 13 | Verified tree (previous shortlist best) |
-| Hard avg | `CHOMP` | 67,858 | 4.56802 | 12 | 3 in 12 | Verified tree |
-| Hard minimax | `THUMB` | 68,332 | 4.59993 | **11** | **16** in 11 | All-14,855-scanned beam upper bound (**Hard minimax proven ≥ 7**) |
-| Hard minimax | `NYMPH` | 68,576 | 4.61636 | **11** | 17 in 11 | All-14,855-scanned beam upper bound |
-| Hard minimax | `TRUMP` | 67,099 | 4.51693 | **11** | 19 in 11 | All-14,855-scanned beam upper bound (fastest max-11 Hard avg) |
-| Hard minimax | `THUMP` | 68,015 | 4.57859 | **11** | 19 in 11 | Verified tree (previous shortlist best) |
-| Hard minimax | `CHOMP` | 68,213 | 4.59192 | **11** | 19 in 11 | Verified tree |
+| Mode | Objective | Starter | Avg | Total | Max | Words at max | Status |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| Normal | Min max (avg) | `TARNS` | 4.11882 | 61,185 | 6 | 445 | Max proven; beam |
+| Normal | Min max (avg) | `LANTS` | 4.12992 | 61,350 | 6 | 411 | Max proven; beam |
+| Normal | Min max (leaves) | `LARNT` | 4.14702 | 61,604 | 6 | 370 | Max proven; beam |
+| Normal | Best avg (any) | `TARES` | 4.10104 | 60,921 | 7 | 19 | Scanned (14,855) |
+| Normal | Best avg (any) | `TARNS` | 4.10118 | 60,923 | 7 | 15 | Scanned (14,855) |
+| Normal | Best avg (any) | `SALET` | 4.11154 | 61,077 | 7 | 4 | Verified beam |
+| Normal | Best avg (any) | `SLATE` | 4.12723 | 61,310 | 7 | 6 | Verified beam |
+| Normal | Best avg (any) | `TARSE` | 4.13915 | 61,487 | 8 | 1 | Verified beam |
+| Normal | Best avg (any) | `TRACE` | 4.15537 | 61,728 | 7 | 9 | Verified beam |
+| Hard | Best avg (any) | `TROMP` | 4.44719 | 66,063 | 12 | 2 | Scanned (14,855) |
+| Hard | Best avg (any) | `PRENT` | 4.45177 | 66,131 | 15 | 1 | Scanned (14,855) |
+| Hard | Best avg (any) | `CRAMP` | 4.50441 | 66,913 | 13 | 1 | Verified beam |
+| Hard | Best avg (any) | `CHOMP` | 4.56802 | 67,858 | 12 | 3 | Verified beam |
+| Hard | Min max (leaves) | `THUMB` | 4.59993 | 68,332 | 11 | 16 | Scanned (14,855) |
+| Hard | Min max (leaves) | `NYMPH` | 4.61636 | 68,576 | 11 | 17 | Scanned (14,855) |
+| Hard | Min max (avg) | `TRUMP` | 4.51693 | 67,099 | 11 | 19 | Scanned (14,855) |
+| Hard | Min max (leaves) | `THUMP` | 4.57859 | 68,015 | 11 | 19 | Verified beam |
+| Hard | Min max (leaves) | `CHOMP` | 4.59192 | 68,213 | 11 | 19 | Verified beam |
 
 ## Rebuild and reproduce proofs
 

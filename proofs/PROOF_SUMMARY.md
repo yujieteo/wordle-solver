@@ -12,39 +12,47 @@ This directory records the machine-verifiable proof transcripts, brute-force ora
 
 Every row below checked **all 14,855 valid NYT starting words** with mathematically sound branch-and-bound lower bounds (audited against exact brute-force search in [`exact-minisum-self-test.txt`](certificates/exact-minisum-self-test.txt)), zero-pruning exact bitmask meet-in-the-middle ([`prove_minimax_bounds.py`](../solver/prove_minimax_bounds.py)), or zero-pruning exact multi-step Hard Mode DP ([`prove_hard_lb.cpp`](../solver/prove_hard_lb.cpp)).
 
-| Dictionary | Rules | Max cap | Proven theorem | Starters checked | Wall time | Raw certificate |
-| --- | --- | --- | --- | ---: | ---: | --- |
-| `orig-2315` (2,315) | Normal | 4 | **Globally infeasible** (`0/14,855` feasible -> minimax ≥ 5) | 14,855 / 14,855 | 80.6s | [`orig-2315-normal-max4-infeas.txt`](certificates/orig-2315-normal-max4-infeas.txt) |
-| `orig-2315` (2,315) | Normal | 5 | **Global optimum: `TARSE` = 7,909** (avg 3.41641, 0 sixes) | 14,855 / 14,855 | 7.3s | [`orig-2315-normal-max5-global.txt`](certificates/orig-2315-normal-max5-global.txt) |
-| `orig-2315` (2,315) | Normal | 6 | **Global optimum: `TARSE` = 7,907** (avg 3.41555, 1 six) | 14,855 / 14,855 | 4.5s | [`orig-2315-normal-max6-global.txt`](certificates/orig-2315-normal-max6-global.txt) |
-| `orig-2315` (2,315) | Hard | 5 | **Global optimum: `PALET` = 8,199** (avg 3.54168, 0 sixes -> Hard minimax = 5) | 14,855 / 14,855 | 89.6s | [`orig-2315-hard-max5-global.txt`](certificates/orig-2315-hard-max5-global.txt) |
-| `orig-2315` (2,315) | Hard | 6 | **Global optimum: `SALET` = 8,120** (avg 3.50756, 15 sixes) | 14,855 / 14,855 | 35.7s | [`orig-2315-hard-max6-global.txt`](certificates/orig-2315-hard-max6-global.txt) |
-| `nyt-2983` (2,983) | Normal | 4 | **Globally infeasible** (`0/14,855` feasible -> minimax ≥ 5; also proves `nyt-3209` ≥ 5 since `nyt-2983 ⊂ nyt-3209`) | 14,855 / 14,855 | 68.5s | [`nyt-2983-normal-max4-infeas.txt`](certificates/nyt-2983-normal-max4-infeas.txt) |
-| `nyt-2983` (2,983) | Normal | 5 | **Global optimum: `TARSE` = 10,477** (avg 3.51224, 0 sixes) | 14,855 / 14,855 | 52.9s | [`nyt-2983-normal-max5-global.txt`](certificates/nyt-2983-normal-max5-global.txt) |
-| `nyt-2983` (2,983) | Normal | 6 | **Global optimum: `TARSE` = 10,474** (avg 3.51123, 4 sixes) | 14,855 / 14,855 | 33.7s | [`nyt-2983-normal-max6-global.txt`](certificates/nyt-2983-normal-max6-global.txt) |
-| `nyt-2983` (2,983) | Hard | 5 | **Global optimum: `SLIPT` = 10,965** (avg 3.67583, 0 sixes; beats `CLAPT` 10,978, `PLAIT` 11,006, `PLOAT` 11,028 -> Hard minimax = 5) | 14,855 / 14,855 | 2,759.0s | [`nyt-2983-hard-max5-global.txt`](certificates/nyt-2983-hard-max5-global.txt) |
-| `nyt-2983` (2,983) | Hard | 6 | **Global optimum: `LEAST` = 10,789** (avg 3.61683, 35 sixes; beats `SALET` 10,807 and `TARSE` 10,816) | 14,855 / 14,855 | 351.8s | [`nyt-2983-hard-max6-global.txt`](certificates/nyt-2983-hard-max6-global.txt) |
-| `nyt-3209` (3,209) | Normal | 5 | **Global optimum: `TARSE` = 11,425** (avg 3.56030, 0 sixes) | 14,855 / 14,855 | 274.4s | [`nyt-3209-normal-max5-global.txt`](certificates/nyt-3209-normal-max5-global.txt) |
-| `nyt-3209` (3,209) | Normal | 6 | **Global optimum: `TARSE` = 11,412** (avg 3.55625, 11 sixes) | 14,855 / 14,855 | 142.8s | [`nyt-3209-normal-max6-global.txt`](certificates/nyt-3209-normal-max6-global.txt) |
-| `nyt-3209` (3,209) | Hard | 6 | **Global optimum: `TARSE` = 11,832** (avg 3.68713, 75 sixes; `SALET`/`TALER`/`ALTER`/`RATEL`/`PALET` all proven infeasible at max 6) | 14,855 / 14,855 | 1,557.8s | [`nyt-3209-hard-max6-global.txt`](certificates/nyt-3209-hard-max6-global.txt) |
-| `all-14855` (14,855) | Normal | 5 | **Globally infeasible** via 19-word `_ills` family (zero-pruning exact bitmask proof -> minimax ≥ 6; also classifies all 14,855 starters: 5,272 including `SALET`/`TARES`/`TARSE` are provably forced to ≥ 7). Combined with verified max-6 trees (`TARNS`, `LANTS`, `LARNT`), **proves exact minimax = 6**. | 14,855 / 14,855 | ~0.2s / 5m40s | [`all-14855-minimax-lower-bound.txt`](certificates/all-14855-minimax-lower-bound.txt), [`all-14855-ills-all14855-filter.txt`](certificates/all-14855-ills-all14855-filter.txt) |
-| `all-14855` (14,855) | Hard | 6 | **Globally infeasible** across all 814 1-position families ≥ 6 via zero-pruning 3-ply Hard Mode DP (`0/14,855` feasible at max 6 -> **Hard minimax ≥ 7**; 14,619/14,855 proven ≥ 8; 7,219/14,855 proven ≥ 11) | 14,855 / 14,855 | 122.0s | [`all-14855-hard-minimax-lower-bound.txt`](certificates/all-14855-hard-minimax-lower-bound.txt) |
+| Dictionary | Mode | Max | Outcome | Starter | Avg | Total | Starters | Time | Certificate |
+| --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | --- |
+| Classic (2,315) | Normal | 4 | Infeasible (max ≥5) | — | — | — | 14,855 | 80.6s | [`orig-2315-normal-max4-infeas.txt`](certificates/orig-2315-normal-max4-infeas.txt) |
+| Classic (2,315) | Normal | 5 | Proven optimal | `TARSE` | 3.41641 | 7,909 | 14,855 | 7.3s | [`orig-2315-normal-max5-global.txt`](certificates/orig-2315-normal-max5-global.txt) |
+| Classic (2,315) | Normal | 6 | Proven optimal | `TARSE` | 3.41555 | 7,907 | 14,855 | 4.5s | [`orig-2315-normal-max6-global.txt`](certificates/orig-2315-normal-max6-global.txt) |
+| Classic (2,315) | Hard | 5 | Proven optimal | `PALET` | 3.54168 | 8,199 | 14,855 | 89.6s | [`orig-2315-hard-max5-global.txt`](certificates/orig-2315-hard-max5-global.txt) |
+| Classic (2,315) | Hard | 6 | Proven optimal | `SALET` | 3.50756 | 8,120 | 14,855 | 35.7s | [`orig-2315-hard-max6-global.txt`](certificates/orig-2315-hard-max6-global.txt) |
+| NYT core (2,983) | Normal | 4 | Infeasible (max ≥5) | — | — | — | 14,855 | 68.5s | [`nyt-2983-normal-max4-infeas.txt`](certificates/nyt-2983-normal-max4-infeas.txt) |
+| NYT core (2,983) | Normal | 5 | Proven optimal | `TARSE` | 3.51224 | 10,477 | 14,855 | 52.9s | [`nyt-2983-normal-max5-global.txt`](certificates/nyt-2983-normal-max5-global.txt) |
+| NYT core (2,983) | Normal | 6 | Proven optimal | `TARSE` | 3.51123 | 10,474 | 14,855 | 33.7s | [`nyt-2983-normal-max6-global.txt`](certificates/nyt-2983-normal-max6-global.txt) |
+| NYT core (2,983) | Hard | 5 | Proven optimal | `SLIPT` | 3.67583 | 10,965 | 14,855 | 2,759.0s | [`nyt-2983-hard-max5-global.txt`](certificates/nyt-2983-hard-max5-global.txt) |
+| NYT core (2,983) | Hard | 6 | Proven optimal | `LEAST` | 3.61683 | 10,789 | 14,855 | 351.8s | [`nyt-2983-hard-max6-global.txt`](certificates/nyt-2983-hard-max6-global.txt) |
+| NYT expanded (3,209) | Normal | 5 | Proven optimal | `TARSE` | 3.56030 | 11,425 | 14,855 | 274.4s | [`nyt-3209-normal-max5-global.txt`](certificates/nyt-3209-normal-max5-global.txt) |
+| NYT expanded (3,209) | Normal | 6 | Proven optimal | `TARSE` | 3.55625 | 11,412 | 14,855 | 142.8s | [`nyt-3209-normal-max6-global.txt`](certificates/nyt-3209-normal-max6-global.txt) |
+| NYT expanded (3,209) | Hard | 6 | Proven optimal | `TARSE` | 3.68713 | 11,832 | 14,855 | 1,557.8s | [`nyt-3209-hard-max6-global.txt`](certificates/nyt-3209-hard-max6-global.txt) |
+| All NYT (14,855) | Normal | 5 | Infeasible (max = 6) | — | — | — | 14,855 | 0.2s | [`all-14855-minimax-lower-bound.txt`](certificates/all-14855-minimax-lower-bound.txt) |
+| All NYT (14,855) | Normal | 6 | 5,272 forced to ≥7 | — | — | — | 14,855 | 340.0s | [`all-14855-ills-all14855-filter.txt`](certificates/all-14855-ills-all14855-filter.txt) |
+| All NYT (14,855) | Hard | 6 | Infeasible (max ≥7) | — | — | — | 14,855 | 122.0s | [`all-14855-hard-minimax-lower-bound.txt`](certificates/all-14855-hard-minimax-lower-bound.txt) |
+
+Notes:
+- `NYT core (2,983)` Normal max-4 infeasibility immediately implies `NYT expanded (3,209)` Normal and Hard max ≥ 5 because `nyt-2983 ⊂ nyt-3209`.
+- `NYT core (2,983)` Hard max-5 `SLIPT` (10,965) beats `CLAPT` (10,978), `PLAIT` (11,006), and `PLOAT` (11,028); max-6 `LEAST` (10,789) beats `SALET` (10,807) and `TARSE` (10,816).
+- `NYT expanded (3,209)` Hard max-6 proves `SALET`, `TALER`, `ALTER`, `RATEL`, `PALET`, and `TALES` are all infeasible within 6 guesses.
+- `All NYT (14,855)` Normal max-5 infeasibility (via the 19-word `_ills` family) combined with verified max-6 trees (`TARNS`, `LANTS`, `LARNT`) proves exact minimax = **6**; 5,272/14,855 starters including `SALET`, `TARES`, and `TARSE` are provably forced to ≥ 7.
+- `All NYT (14,855)` Hard max-6 infeasibility (zero-pruning 3-ply DP across all 814 families ≥ 6) proves Hard minimax **≥ 7**, with 14,619/14,855 starters proven ≥ 8 and 7,219/14,855 proven ≥ 11.
 
 ## 2. All-14,855-starter refutations & full-dictionary scans
 
-| Scope | Coverage | Result | Raw certificate |
-| --- | --- | --- | --- |
-| `nyt-3209` Hard Mode `max-depth = 5` | **14,345 / 14,855 (96.57%)** exact zero-pruning refuted + **all 4,498** Stage-1 survivors beam-checked (`beam=80/40`) | `0 / 4,498` feasible (`SLIPT`, `PLAIT`, `PLOAT`, `TARSE`, `SALET`, `LEAST`, etc. all proven infeasible); only 510 starters with large `>220` single-yellow/`00000` buckets remain un-refuted without beam pruning | [`nyt-3209-hard-max5-refutation.txt`](certificates/nyt-3209-hard-max5-refutation.txt) |
-| `all-14855` Normal & Hard Mode (`avg` & `minimax`) | **All 14,855 / 14,855 starters** evaluated via `solver/scan_all_14855` + full-vocabulary `solver/solver` refinement on top discoveries | New all-14,855 records: Normal avg **`TARES`** (`4.10104`, max 7) > `TARNS` (`4.10118`); Hard avg **`TROMP`** (`4.44719`, max 12) & **`PRENT`** (`4.45177`) crush previous `CRAMP` (`4.50441`, max 13); Hard minimax **`THUMB`** (max 11, **16** elevens), **`NYMPH`** (max 11, 17 elevens), **`TRUMP`** (max 11, `4.51693` avg) beat previous `THUMP` (max 11, 19 elevens) | [`all-14855-all-starters-scans.txt`](certificates/all-14855-all-starters-scans.txt) |
+| Dictionary | Mode | Objective | Coverage | Result | Certificate |
+| --- | --- | --- | --- | --- | --- |
+| NYT expanded (3,209) | Hard | Min max (max 5) | 14,345 / 14,855 exact (96.6%) + 4,498 beam | 0 / 4,498 feasible (`SLIPT`, `PLAIT`, `PLOAT`, `TARSE`, `SALET`, `LEAST` refuted); 510 un-refuted exact | [`nyt-3209-hard-max5-refutation.txt`](certificates/nyt-3209-hard-max5-refutation.txt) |
+| All NYT (14,855) | Normal & Hard | Best avg & Min max | 14,855 / 14,855 starters scanned | Normal avg `TARES` 4.10104 (max 7); Hard avg `TROMP` 4.44719 (max 12); Hard minimax `THUMB` max 11 (16 elevens), `TRUMP` 4.51693 | [`all-14855-all-starters-scans.txt`](certificates/all-14855-all-starters-scans.txt) |
 
 ## 3. Solver soundness & tree verification certificates
 
 | Check | Scope | Certificate |
 | --- | --- | --- |
-| Brute-force oracle self-test | 200,000 NEON table checks + 960 Normal brute-force oracle checks + 480 Hard Mode brute-force oracle checks + 40 `LB_2` soundness checks + 40 NEON zero-collision oracle checks | [`exact-minisum-self-test.txt`](certificates/exact-minisum-self-test.txt) |
-| Independent word-by-word tree verifier | All 115 trees in `trees/`, verifying 100% answer coverage, exact counts/max depth, and exact NYT Hard Mode legality | [`verify-all-115-trees.txt`](certificates/verify-all-115-trees.txt) |
-| Exact Bellman `P(win ≤ 4)` auditor | All 10 Bellman trees audited independently to 6 decimal places | [`audit-bellman-p4.txt`](certificates/audit-bellman-p4.txt) |
-| Cryptographic checksums | SHA-256 of all 4 word lists, all solver source files, `manifest.json`, and all 115 trees | [`SHA256SUMS.txt`](SHA256SUMS.txt) |
+| Brute-force oracle self-test | 200,000 NEON checks + 960 Normal + 480 Hard brute-force checks + 40 `LB_2` + 40 zero-collision checks | [`exact-minisum-self-test.txt`](certificates/exact-minisum-self-test.txt) |
+| Independent tree verifier | All 115 trees: 100% answer coverage, exact totals/max depth, and exact NYT Hard Mode legality | [`verify-all-115-trees.txt`](certificates/verify-all-115-trees.txt) |
+| Bellman `P(win ≤ 4)` auditor | All 10 Bellman trees independently audited to 6 decimal places | [`audit-bellman-p4.txt`](certificates/audit-bellman-p4.txt) |
+| Cryptographic checksums | SHA-256 of all 4 word lists, solver sources, `manifest.json`, and all 115 trees | [`SHA256SUMS.txt`](SHA256SUMS.txt) |
 
 ## 4. What remains open (exact mathematical status)
 
