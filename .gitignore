@@ -3,6 +3,7 @@ solver/bellman_p4
 solver/design_probes
 solver/exact_minisum
 solver/prove_hard_lb
+solver/prove_avg_lb
 solver/scan_all_14855
 node_modules/
 .DS_Store
