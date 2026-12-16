@@ -1,1 +1,3 @@
-SELF-TEST PASSED: 200,000 NEON table checks + 960 normal oracle checks + 480 hard-mode oracle checks + 40 LB2 soundness checks (init=13.64 ms)
+SELF-TEST PASSED: 200,000 NEON table checks + 960 normal oracle checks + 480 hard-mode oracle checks + 40 LB2 soundness checks (init=10.12 ms)
+Initialized 2315 guesses x 2315 answers in 0.01s
+SELF-TEST PASSED: 100 Normal + Hard brute-force oracle soundness checks OK!

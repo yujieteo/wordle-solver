@@ -4343,7 +4343,8 @@ struct ExactSolver {
                              uint64_t ah2,
                              uint8_t green_mask,
                              int d,
-                             SharedTT& feas_tt) const {
+                             SharedTT& feas_tt,
+                             bool allow_trap_sub = true) const {
     if (n <= 0) return true;
     if (d <= 0) return false;
     if (n == 1) return true;
@@ -4391,16 +4392,10 @@ struct ExactSolver {
     next_fa:;
     }
 
-    // Fast greedy feasibility shortcut: succeeds in ~0.1 ms on feasible buckets!
-    if (greedy_upper_bound_hard(S, n, allowed, d, green_mask) < INF) {
-      feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 1, -1);
-      return true;
-    }
-
-    // 100%-sound subset-trap pre-check (F subset S => infeasible(F) => infeasible(S)):
-    // Extract 1-position word families of size >= d+1 in O(n log n) and test them in microseconds
-    // before ever exploring all candidates on a large infeasible bucket!
-    if (d >= 3 && n >= 12) {
+    // 100%-sound subset-trap pre-check (U subset S => infeasible(U) => infeasible(S)):
+    // Extract 1-position word families inside S in O(n log n) and test compact trap subsets
+    // before spending time scanning all allowed guesses on a large infeasible bucket!
+    if (allow_trap_sub && d >= 3 && n >= 12) {
       struct FamItem { uint32_t key; int a; };
       std::vector<FamItem> items;
       items.reserve(static_cast<size_t>(n) * 5);
@@ -4423,12 +4418,12 @@ struct ExactSolver {
       });
       std::vector<std::vector<int>> traps;
       size_t idx = 0;
-      const int min_f = d + 1;
+      const int min_f_collect = (d >= 4 && n >= 40) ? 3 : (d + 1);
       while (idx < items.size()) {
         size_t j = idx + 1;
         while (j < items.size() && items[j].key == items[idx].key) ++j;
         int len = static_cast<int>(j - idx);
-        if (len >= min_f && len < n) {
+        if (len >= min_f_collect && len < n) {
           std::vector<int> f;
           f.reserve(len);
           for (size_t k = idx; k < j; ++k) f.push_back(items[k].a);
@@ -4439,29 +4434,70 @@ struct ExactSolver {
       }
       if (!traps.empty()) {
         std::sort(traps.begin(), traps.end(), [](const auto& x, const auto& y) { return x.size() > y.size(); });
-        int ntest = std::min<int>(static_cast<int>(traps.size()), 4);
-        for (int ti = 0; ti < ntest; ++ti) {
-          if (!is_feasible_hard_core(traps[ti].data(), static_cast<int>(traps[ti].size()),
-                                     allowed, ah1, ah2, green_mask, d, feas_tt)) {
+        // 1) Test individual families of size >= d + 1 (up to top 4)
+        int tested_single = 0;
+        for (const auto& f : traps) {
+          if (static_cast<int>(f.size()) < d + 1) break;
+          if (++tested_single > 4) break;
+          if (!is_feasible_hard_core(f.data(), static_cast<int>(f.size()),
+                                     allowed, ah1, ah2, green_mask, d, feas_tt, false)) {
             feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
             return false;
           }
         }
-        if (traps.size() >= 2) {
-          std::vector<int> u = traps[0];
-          u.insert(u.end(), traps[1].begin(), traps[1].end());
-          std::sort(u.begin(), u.end());
-          u.erase(std::unique(u.begin(), u.end()), u.end());
+        // 2) For d >= 4 and larger buckets, test progressive unions of the largest families (100% sound: U subset S!)
+        auto test_trap_union = [&](int min_len, int max_union_sz) -> bool {
+          std::vector<int> u;
+          u.reserve(max_union_sz);
+          for (const auto& f : traps) {
+            if (static_cast<int>(f.size()) < min_len) break;
+            if (static_cast<int>(u.size() + f.size()) > max_union_sz && !u.empty()) continue;
+            u.insert(u.end(), f.begin(), f.end());
+            std::sort(u.begin(), u.end());
+            u.erase(std::unique(u.begin(), u.end()), u.end());
+            if (static_cast<int>(u.size()) >= max_union_sz) break;
+          }
           if (static_cast<int>(u.size()) > static_cast<int>(traps[0].size()) &&
-              static_cast<int>(u.size()) < n && static_cast<int>(u.size()) <= 24) {
+              static_cast<int>(u.size()) < n) {
             if (!is_feasible_hard_core(u.data(), static_cast<int>(u.size()),
-                                       allowed, ah1, ah2, green_mask, d, feas_tt)) {
+                                       allowed, ah1, ah2, green_mask, d, feas_tt, false)) {
+              return false;
+            }
+          }
+          return true;
+        };
+        if (d >= 4 && n >= 24) {
+          if (traps.size() >= 2 && static_cast<int>(traps[0].size()) >= 5) {
+            if (!test_trap_union(5, 48)) {
               feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
               return false;
             }
           }
+          if (n >= 70 && static_cast<int>(traps[0].size()) >= 4) {
+            if (!test_trap_union(4, 96)) {
+              feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
+              return false;
+            }
+          }
+          if (n >= 160) {
+            if (!test_trap_union(3, 160)) {
+              feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
+              return false;
+            }
+          }
+        } else if (traps.size() >= 2 && static_cast<int>(traps[0].size()) >= d + 1) {
+          if (!test_trap_union(d + 1, 24)) {
+            feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 0, -1);
+            return false;
+          }
         }
       }
+    }
+
+    // Fast greedy feasibility shortcut: succeeds in ~0.1 ms on feasible buckets!
+    if (greedy_upper_bound_hard(S, n, allowed, d, green_mask) < INF) {
+      feas_tt.store(h.h1, h.h2, static_cast<uint16_t>(n), static_cast<uint8_t>(d), 1, 1, -1);
+      return true;
     }
 
     // 64-wide tiled scan over allowed guesses, keeping only locally feasible candidates sorted by (max_sub, est)
@@ -4471,8 +4507,10 @@ struct ExactSolver {
 
     const int n_all = static_cast<int>(allowed.size());
     constexpr int TILE = 64;
-    int tcnt[TILE * PATTERNS];
-    uint8_t tap[TILE * PATTERNS];
+    std::vector<int> tcnt_vec(TILE * PATTERNS);
+    std::vector<uint8_t> tap_vec(TILE * PATTERNS);
+    int* tcnt = tcnt_vec.data();
+    uint8_t* tap = tap_vec.data();
     int tnp[TILE];
     int g_tile[TILE];
 
@@ -4566,11 +4604,14 @@ struct ExactSolver {
         if (p == ALL_GREEN) continue;
         packed[bucket_write[p]++] = S[i];
       }
-      // Test trap-prone 3-green buckets first, then largest buckets first!
+      // Test trap-prone 3-green & 2-green buckets first, then non-zero patterns, then largest buckets!
       std::sort(order, order + unsolved_cnt, [&](int x, int y) {
-        int gx = (__builtin_popcount(bucket_ngm[x]) == 3) ? 1 : 0;
-        int gy = (__builtin_popcount(bucket_ngm[y]) == 3) ? 1 : 0;
+        int gx = __builtin_popcount(bucket_ngm[x]);
+        int gy = __builtin_popcount(bucket_ngm[y]);
         if (gx != gy) return gx > gy;
+        bool nz_x = (active_pats[x] != 0);
+        bool nz_y = (active_pats[y] != 0);
+        if (nz_x != nz_y) return nz_x;
         return bucket_counts[active_pats[x]] > bucket_counts[active_pats[y]];
       });
 

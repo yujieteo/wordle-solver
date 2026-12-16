@@ -144,7 +144,14 @@ struct Solver {
   bool strict_depth = false; // If true, hard-reject any branch exceeding max_depth
   bool fast_feasible = false; // If true with strict_depth, stop as soon as a fail==0 subtree is found (enables huge beams on 14,855 words!)
 
+  std::array<uint8_t, PATTERNS> pat_greens{};
+
   void init(const std::string& guess_path, const std::string& ans_path) {
+    for (int p = 0; p < PATTERNS; ++p) {
+      int tmp = p, ng = 0;
+      for (int k = 0; k < 5; ++k) { if (tmp % 3 == 2) ng++; tmp /= 3; }
+      pat_greens[p] = static_cast<uint8_t>(ng);
+    }
     guesses = load_words(guess_path);
     answers = load_words(ans_path);
     G = static_cast<int>(guesses.size());
@@ -183,6 +190,7 @@ struct Solver {
 
   struct Cand {
     int max_b;
+    int trap_risk;
     double score;
     int g;
   };
@@ -277,7 +285,7 @@ struct Solver {
       if (nw == 0) return false;
       // Negate expected remaining guesses so higher score = better; tiny tie-break on more patterns
       double s = -(est / static_cast<double>(nw)) + 1e-5 * std::log2(static_cast<double>(nw + 1));
-      out = {0, s, g};
+      out = {0, 0, s, g};
       return true;
     }
 
@@ -300,26 +308,33 @@ struct Solver {
       double bonus = in_S[g] ? (1.0 * inv_n) : 0.0;
       // Blend entropy (for deep-tree balance) with 1-step |B|^2 cost (for crushing largest buckets)
       double b2_pen = (wsum > 0.0) ? (0.8 * (num / wsum)) : 0.0;
-      out = {0, ent + bonus - b2_pen, g};
+      out = {0, 0, ent + bonus - b2_pen, g};
       return true;
     }
 
     double ent = 0.0;
+    int trap_risk = 0;
     for (int a : S) {
       uint8_t p = row[a];
       int c = counts[p];
       if (c <= 0) continue;
       double pr = c * inv_n;
       ent -= pr * std::log2(pr);
+      if (hard_mode && p != ALL_GREEN && p != 0) {
+        int ng = pat_greens[p];
+        int risk = (ng == 4) ? (c * 1000) : (ng == 3 ? (c * 200) : (ng == 2 ? (c * 30) : (c * 4)));
+        if (risk > trap_risk) trap_risk = risk;
+      }
       counts[p] = -c;
     }
+    // Reject zero-progress dead-letter words (like zhuzh/muvva leaving >78% in 00000) from topping by_trap!
+    if (hard_mode && n >= 16 && max_b * 100 > n * 78) trap_risk += 10000000;
     double bonus = in_S[g] ? (1.0 * inv_n) : 0.0;
     if (objective == Objective::Minimax) {
-      // Primary: minimize max_b; secondary: maximize entropy + answer bonus - big_buckets penalty
-      out = {max_b, ent + bonus - 0.015 * big_buckets, g};
+      out = {max_b, trap_risk, ent + bonus - 0.015 * big_buckets, g};
     } else {
       double max_pen = (objective == Objective::Few5) ? (0.04 * std::log2(static_cast<double>(std::max(1, max_b)))) : 0.0;
-      out = {0, ent + bonus - max_pen, g};
+      out = {0, trap_risk, ent + bonus - max_pen, g};
     }
     return true;
   }
@@ -328,11 +343,27 @@ struct Solver {
     int half = std::max(1, limit / 2);
     auto cmp_maxb = [](const Cand& x, const Cand& y) {
       if (x.max_b != y.max_b) return x.max_b < y.max_b;
+      if (x.trap_risk != y.trap_risk) return x.trap_risk < y.trap_risk;
+      return x.score > y.score;
+    };
+    auto cmp_trap = [](const Cand& x, const Cand& y) {
+      if (x.trap_risk != y.trap_risk) return x.trap_risk < y.trap_risk;
       return x.score > y.score;
     };
     auto cmp_ent = [](const Cand& x, const Cand& y) { return x.score > y.score; };
 
     std::vector<Cand> by_ent = cands;
+    std::vector<Cand> by_trap;
+    if (hard_mode) {
+      by_trap = cands;
+      int tk = std::max(1, (limit * 2) / 3);
+      if (static_cast<int>(by_trap.size()) > tk) {
+        std::nth_element(by_trap.begin(), by_trap.begin() + tk, by_trap.end(), cmp_trap);
+        by_trap.resize(tk);
+      }
+      std::sort(by_trap.begin(), by_trap.end(), cmp_trap);
+    }
+
     if (static_cast<int>(cands.size()) > half) {
       std::nth_element(cands.begin(), cands.begin() + half, cands.end(), cmp_maxb);
       cands.resize(half);
@@ -348,17 +379,18 @@ struct Solver {
     std::vector<int> out;
     out.reserve(limit);
     std::vector<uint8_t> added(G, 0);
-    // Interleave entropy-best and minimax-best so both are explored early for tight alpha-beta
-    size_t ie = 0, im = 0;
+    size_t ie = 0, im = 0, it = 0;
     auto push_unique = [&](int g) {
       if (!added[g]) {
         added[g] = 1;
         out.push_back(g);
       }
     };
-    while (static_cast<int>(out.size()) < limit && (ie < by_ent.size() || im < cands.size())) {
-      if (ie < by_ent.size()) push_unique(by_ent[ie++].g);
+    while (static_cast<int>(out.size()) < limit &&
+           (it < by_trap.size() || ie < by_ent.size() || im < cands.size())) {
+      if (it < by_trap.size()) push_unique(by_trap[it++].g);
       if (static_cast<int>(out.size()) < limit && im < cands.size()) push_unique(cands[im++].g);
+      if (static_cast<int>(out.size()) < limit && ie < by_ent.size()) push_unique(by_ent[ie++].g);
     }
     return out;
   }
@@ -575,15 +607,27 @@ struct Solver {
       }
 
       ScoreCost lb_sum = base;
+      bool hard_trap_fail = false;
       for (uint8_t p : active_pats) {
         if (p == ALL_GREEN) continue;
-        lb_sum = lb_sum + lower_bound_bucket(static_cast<int>(buckets[p].size()), depth + 1);
+        int bsz = static_cast<int>(buckets[p].size());
+        if (hard_mode && strict_depth && pat_greens[p] == 4 && bsz > rem_depth - 1) {
+          hard_trap_fail = true;
+          break;
+        }
+        lb_sum = lb_sum + lower_bound_bucket(bsz, depth + 1);
       }
+      if (hard_trap_fail) continue;
       if (strict_depth && lb_sum.fail > 0) continue;
       if (!(lb_sum < best)) continue;
 
-      // Process largest buckets first for immediate fail-fast pruning in minimax
+      // Process Hard Mode green traps and largest buckets first for immediate fail-fast pruning in minimax
       std::sort(active_pats.begin(), active_pats.end(), [&](uint8_t a, uint8_t b) {
+        if (hard_mode) {
+          int ga = (pat_greens[a] >= 3 && buckets[a].size() >= 4) ? pat_greens[a] : 0;
+          int gb = (pat_greens[b] >= 3 && buckets[b].size() >= 4) ? pat_greens[b] : 0;
+          if (ga != gb) return ga > gb;
+        }
         return buckets[a].size() > buckets[b].size();
       });
 

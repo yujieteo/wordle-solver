@@ -1,6 +1,6 @@
 {
   "asOf": "2026-06-03",
-  "updatedAt": "2026-12-15T14:29:52Z",
+  "updatedAt": "2026-12-16T00:32:20Z",
   "guesses": 14855,
   "dictionaries": [
     {
@@ -8,14 +8,14 @@
       "label": "NYT 2026 expanded",
       "words": 3209,
       "file": "words-nyt-3209.txt",
-      "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions; proven global optima across all 14,855 starters: Normal TARSE = 11,412 / 3.55625 avg, max-5 TARSE = 11,425 / 3.56030 avg, Hard TARSE = 11,832 / 3.68713 avg; proven Normal minimax = 5; Hard max-5 refuted on 14,345/14,855 exactly + 0/4,498 beam-feasible)."
+      "note": "Current NYT WordleBot answer pool (2026-06-03 snapshot, including -ED forms and post-2022 additions; 100% proven across all 14,855 starters: Normal max = 5, Normal TARSE = 11,412 / 3.55625 avg, max-5 TARSE = 11,425 / 3.56030 avg, Hard max = 6 [0/14,855 in 5], Hard TARSE = 11,832 / 3.68713 avg)."
     },
     {
       "id": "all-14855",
       "label": "All NYT valid words",
       "words": 14855,
       "file": "words-all-14855.txt",
-      "note": "Every 5-letter word accepted by NYT Wordle (superset of CSW21 5-letter lexicon; proven Normal minimax = 6 across all 14,855 starters with verified max-6 trees TARNS 4.11882, LANTS 4.12992, LARNT 4.14702, and Normal avg TARES 4.10104; proven Hard minimax >= 7 across all 14,855 starters with all-14,855-scanned Hard avg TROMP 4.44719 and Hard minimax THUMB max 11 / 16 elevens)."
+      "note": "Every 5-letter word accepted by NYT Wordle (superset of CSW21 5-letter lexicon; Normal max = 6 proven across all 14,855 starters, Normal avg proven in [3.75160, 4.10104] / 4.11882 within 6 via TARNS; Hard max proven in [7, 9] via verified max-9 trees CLAMP/TRUMP/CHOMP, Hard avg proven in [3.80828, 4.44719])."
     },
     {
       "id": "nyt-2983",
@@ -52,7 +52,8 @@
         11
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.avg.salet.json",
@@ -72,7 +73,8 @@
         199,
         8
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.avg.caret.json",
@@ -92,7 +94,8 @@
         192,
         13
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.avg.trace.json",
@@ -112,7 +115,8 @@
         220,
         17
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.avg.slate.json",
@@ -132,7 +136,8 @@
         218,
         20
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.avg.crane.json",
@@ -152,7 +157,8 @@
         227,
         17
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.adv.rated.json",
@@ -170,7 +176,8 @@
         1234,
         1802,
         106
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv.tarse.json",
@@ -190,7 +197,8 @@
         238
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.adv.ratel.json",
@@ -208,7 +216,8 @@
         1250,
         1781,
         107
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv.taler.json",
@@ -226,7 +235,8 @@
         1263,
         1772,
         110
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv.alter.json",
@@ -244,7 +254,8 @@
         1243,
         1793,
         111
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv.caret.json",
@@ -262,7 +273,8 @@
         1306,
         1700,
         126
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv.salet.json",
@@ -280,7 +292,8 @@
         1332,
         1659,
         139
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.luck.greedy.layer.json",
@@ -535,7 +548,8 @@
         75
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.hard.rants.json",
@@ -555,7 +569,8 @@
         327,
         72
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.hard.plait.json",
@@ -575,7 +590,8 @@
         358,
         63
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.hard.cramp.json",
@@ -595,7 +611,8 @@
         372,
         51
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-3209.adv-hard.clamp.json",
@@ -614,7 +631,8 @@
         1644,
         456,
         12
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv-hard.cramp.json",
@@ -633,7 +651,8 @@
         1681,
         434,
         20
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv-hard.tramp.json",
@@ -652,7 +671,8 @@
         1648,
         417,
         20
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.adv-hard.rants.json",
@@ -671,7 +691,8 @@
         1561,
         389,
         26
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-3209.luck-hard.greedy.layer.json",
@@ -926,7 +947,8 @@
         3383,
         405,
         19
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.avg.tarns.json",
@@ -946,7 +968,8 @@
         3497,
         329,
         15
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.avg.salet.json",
@@ -966,7 +989,8 @@
         3482,
         386,
         4
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.avg.slate.json",
@@ -986,7 +1010,8 @@
         3545,
         459,
         6
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.avg.tarse.json",
@@ -1007,7 +1032,8 @@
         477,
         12,
         1
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.avg.trace.json",
@@ -1027,7 +1053,8 @@
         3762,
         508,
         9
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.adv.larnt.json",
@@ -1046,7 +1073,8 @@
         8350,
         3811,
         370
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.adv.lants.json",
@@ -1065,7 +1093,8 @@
         8307,
         3651,
         411
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.adv.tarns.json",
@@ -1084,7 +1113,8 @@
         8240,
         3546,
         445
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.luck.greedy.aloes.json",
@@ -1247,7 +1277,8 @@
         29,
         15,
         2
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.hard.prent.json",
@@ -1275,7 +1306,8 @@
         4,
         1,
         1
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.hard.cramp.json",
@@ -1301,7 +1333,8 @@
         13,
         5,
         1
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.hard.chomp.json",
@@ -1326,55 +1359,31 @@
         28,
         12,
         3
-      ]
+      ],
+      "label": ""
     },
     {
-      "file": "all-14855.adv-hard.thumb.json",
+      "file": "all-14855.adv-hard.clamp.json",
       "dict": "all-14855",
       "group": "adv-hard",
       "hard": true,
-      "word": "thumb",
+      "word": "clamp",
       "words": 14855,
-      "total": 68332,
-      "avg": 4.59993,
-      "maxDepth": 11,
+      "total": 81235,
+      "avg": 5.46853,
+      "maxDepth": 9,
       "counts": [
         1,
-        100,
-        1751,
-        6025,
-        4581,
-        1509,
-        513,
-        219,
-        100,
-        40,
-        16
-      ]
-    },
-    {
-      "file": "all-14855.adv-hard.nymph.json",
-      "dict": "all-14855",
-      "group": "adv-hard",
-      "hard": true,
-      "word": "nymph",
-      "words": 14855,
-      "total": 68576,
-      "avg": 4.61636,
-      "maxDepth": 11,
-      "counts": [
-        1,
-        98,
-        1695,
-        5973,
-        4654,
-        1504,
-        557,
-        220,
-        98,
-        38,
-        17
-      ]
+        77,
+        816,
+        2909,
+        4388,
+        3366,
+        1903,
+        1016,
+        379
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.adv-hard.trump.json",
@@ -1383,46 +1392,21 @@
       "hard": true,
       "word": "trump",
       "words": 14855,
-      "total": 67099,
-      "avg": 4.51693,
-      "maxDepth": 11,
+      "total": 81479,
+      "avg": 5.48495,
+      "maxDepth": 9,
       "counts": [
         1,
-        125,
-        2087,
-        6260,
-        4190,
-        1340,
-        489,
-        211,
-        93,
-        40,
-        19
-      ]
-    },
-    {
-      "file": "all-14855.adv-hard.thump.json",
-      "dict": "all-14855",
-      "group": "adv-hard",
-      "hard": true,
-      "word": "thump",
-      "words": 14855,
-      "total": 68015,
-      "avg": 4.57859,
-      "maxDepth": 11,
-      "counts": [
-        1,
-        114,
-        1885,
-        6050,
-        4452,
-        1434,
-        533,
-        218,
-        107,
-        42,
-        19
-      ]
+        69,
+        775,
+        2860,
+        4417,
+        3457,
+        1870,
+        996,
+        410
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.adv-hard.chomp.json",
@@ -1431,22 +1415,69 @@
       "hard": true,
       "word": "chomp",
       "words": 14855,
-      "total": 68213,
-      "avg": 4.59192,
-      "maxDepth": 11,
+      "total": 83602,
+      "avg": 5.62787,
+      "maxDepth": 9,
       "counts": [
         1,
-        117,
-        1811,
-        5973,
-        4528,
-        1533,
-        536,
-        214,
-        88,
-        35,
-        19
-      ]
+        61,
+        716,
+        2484,
+        4130,
+        3664,
+        2100,
+        1230,
+        469
+      ],
+      "label": ""
+    },
+    {
+      "file": "all-14855.adv-hard.nymph.json",
+      "dict": "all-14855",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "nymph",
+      "words": 14855,
+      "total": 83435,
+      "avg": 5.61663,
+      "maxDepth": 10,
+      "counts": [
+        1,
+        58,
+        642,
+        2638,
+        4411,
+        3550,
+        1852,
+        987,
+        535,
+        181
+      ],
+      "label": ""
+    },
+    {
+      "file": "all-14855.adv-hard.thumb.json",
+      "dict": "all-14855",
+      "group": "adv-hard",
+      "hard": true,
+      "word": "thumb",
+      "words": 14855,
+      "total": 83724,
+      "avg": 5.63608,
+      "maxDepth": 10,
+      "counts": [
+        1,
+        53,
+        699,
+        2599,
+        4224,
+        3607,
+        1930,
+        1026,
+        516,
+        200
+      ],
+      "label": ""
     },
     {
       "file": "all-14855.luck-hard.greedy.chomp.json",
@@ -1612,7 +1643,8 @@
         4
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.avg.salet.json",
@@ -1632,7 +1664,8 @@
         145,
         2
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.avg.slate.json",
@@ -1652,7 +1685,8 @@
         162,
         7
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.avg.trace.json",
@@ -1672,7 +1706,8 @@
         154,
         11
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.adv.rated.json",
@@ -1690,7 +1725,8 @@
         1171,
         1681,
         64
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-2983.adv.ratel.json",
@@ -1708,7 +1744,8 @@
         1208,
         1633,
         71
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-2983.adv.salet.json",
@@ -1726,7 +1763,8 @@
         1306,
         1520,
         81
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-2983.adv.tarse.json",
@@ -1746,7 +1784,8 @@
         167
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.luck.greedy.sayer.json",
@@ -1976,7 +2015,8 @@
         35
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.hard.salet.json",
@@ -1996,7 +2036,8 @@
         266,
         35
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.hard.tarse.json",
@@ -2016,7 +2057,8 @@
         279,
         47
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.hard.cramp.json",
@@ -2036,7 +2078,8 @@
         302,
         37
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.adv-hard.slipt.json",
@@ -2056,7 +2099,8 @@
         354
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.adv-hard.ploat.json",
@@ -2075,7 +2119,8 @@
         1410,
         390
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "nyt-2983.adv-hard.scamp.json",
@@ -2094,7 +2139,8 @@
         1618,
         342,
         2
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-2983.adv-hard.clamp.json",
@@ -2113,7 +2159,8 @@
         1554,
         325,
         4
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-2983.adv-hard.chomp.json",
@@ -2132,7 +2179,8 @@
         1561,
         448,
         5
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-2983.adv-hard.plait.json",
@@ -2151,7 +2199,8 @@
         1475,
         319,
         6
-      ]
+      ],
+      "label": ""
     },
     {
       "file": "nyt-2983.luck-hard.greedy.sayer.json",
@@ -2383,7 +2432,8 @@
         1
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "orig-2315.avg.salet.json",
@@ -2402,7 +2452,8 @@
         906,
         78
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "orig-2315.avg.slate.json",
@@ -2422,7 +2473,8 @@
         81,
         4
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "orig-2315.adv.tarse.json",
@@ -2442,7 +2494,8 @@
         69
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "orig-2315.hard.salet.json",
@@ -2463,7 +2516,8 @@
         15
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     },
     {
       "file": "orig-2315.hard.tarse.json",
@@ -2483,7 +2537,8 @@
         157,
         18
       ],
-      "exact": true
+      "exact": true,
+      "label": ""
     },
     {
       "file": "orig-2315.adv-hard.palet.json",
@@ -2503,7 +2558,8 @@
         173
       ],
       "exact": true,
-      "globalOpt": true
+      "globalOpt": true,
+      "label": ""
     }
   ]
 }
